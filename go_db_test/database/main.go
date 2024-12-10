@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 
@@ -12,47 +13,47 @@ import (
 )
 
 func main() {
+	fmt.Println("Server started.")
+
 	db, err := sql.Open("sqlite", `item_exchange.db`)
 	if err != nil {
 		log.Fatalf("error opening DB: %v\n", err)
 	}
 
-	options, err := parseArgs()
-	if err != nil {
-		log.Fatalln(err)
-	}
+	handleInterrupts()
 
-	if options.doQuery {
-		fmt.Println("--- Querying users ---")
+	file_server := http.FileServer(http.Dir("website/"))
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Printf("Got %v request:\n", r.Method)
+		fmt.Printf("body: %v\n", r.Body)
+		fmt.Printf("host: %v\n", r.Host)
+		fmt.Printf("form: %v\n", r.Form)
 
-		users, err := database.QueryUsers(db)
-		if err != nil {
-			log.Fatalf("error in QueryUsers: %v", err)
+		// that's assuming there's only one thing that POSTs
+		// good enough in my book
+		if r.Method == "POST" {
+			// fmt.Printf("header: %v\n", r.Header)
+			userName := r.PostFormValue("username")
+			password := r.PostFormValue("password")
+
+			fmt.Printf("username: %v\n", userName)
+			fmt.Printf("password: %v\n", password)
+
+			user, err := database.QueryUserByUserNameAndPassword(db, userName, password)
+			if err != nil {
+				// log.Fatalf("error while logging in: %v", err)
+				fmt.Printf("error while logging in: %v\n", err)
+			} else {
+				fmt.Printf("Successfully logged in as %+v\n", user)
+			}
+
+			w.Header().Add("login-res", fmt.Sprintf("%v", err == nil))
 		}
 
-		fmt.Println("Users in the table:")
-		for i, user := range users {
-			fmt.Printf("%v: %+v\n", i, user)
-		}
-	} else if options.doAdd {
-		fmt.Println("--- Adding new user ---")
+		file_server.ServeHTTP(w, r)
+	})
 
-		id, err := database.AddUserRaw(db, options.userName, options.userPassword)
-		if err != nil {
-			log.Fatalf("error in AddUserRaw: %v", err)
-		}
-
-		fmt.Printf("Added new user with UserId: %v", id)
-	} else if options.doLogIn {
-		fmt.Println("--- Logging in ---")
-
-		user, err := database.QueryUserByUserNameAndPassword(db, options.userName, options.userPassword)
-		if err != nil {
-			log.Fatalf("error while logging in: %v", err)
-		}
-
-		fmt.Printf("Successfully logged in as %+v", user)
-	}
+	http.ListenAndServe(":80", nil)
 }
 
 type Options struct {
