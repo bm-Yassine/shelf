@@ -1,6 +1,19 @@
 import { Link } from "react-router-dom";
+import axios from "axios";
 
-const Login = () => {
+function Login() {
+    function loginPressed()
+    {
+        axios
+      .get("http://localhost:8080/login")
+      .then((response) => {
+        console.log(response.data); // Logs the server response
+        alert(response.data); // Optional: show the response in an alert
+      })
+      .catch((error) => {
+        console.error("Error fetching data:", error);
+      });
+    }
     return (
         <main><Link to="/" >Home</Link>
         <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
@@ -42,7 +55,7 @@ const Login = () => {
                 px-4 
                 sm:px-5 
                 sm:min-w-88"/>
-                <Link to="/login" 
+                <button onClick={loginPressed}
                 className="rounded-full border border-solid border-transparent 
                 transition-colors 
                 flex items-center justify-center 
@@ -57,7 +70,7 @@ const Login = () => {
                 sm:px-5 
                 sm:min-w-44">
                 Login
-                </Link>
+                </button>
                 <Link to="/register" 
                 className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] 
                 transition-colors 
