@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/signal"
 
 	"example.com/database/database"
 	_ "modernc.org/sqlite"
@@ -94,4 +95,20 @@ func printHelpMessage() {
 	fmt.Println("query\t\t\tPrint all users in the database")
 	fmt.Println("add username password\tAdd a new user with the provided credentials to the database")
 	fmt.Println("login username password\tLog in as user with the provided credentials")
+}
+
+// Exits the process and prints a message when the process receives an interrupt
+//
+// Basically just print message when process is killed, so it looks nice
+func handleInterrupts() {
+	c := make(chan os.Signal, 1)
+
+	signal.Notify(c, os.Interrupt)
+
+	go func() {
+		for range c {
+			fmt.Println("Server stopped.")
+			os.Exit(0)
+		}
+	}()
 }
