@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -49,10 +50,44 @@ func main() {
 	})
 	router.HandleFunc("GET /cookie", func(w http.ResponseWriter, r *http.Request) {
 		expire := time.Now().Add(time.Minute)
-		cookie := http.Cookie{Name: "csrftoken", Value: "abcd", Expires: expire}
+		cookie := http.Cookie{Name: "login", Value: "abcd", Expires: expire}
 		http.SetCookie(w, &cookie)
 
 	})
+	router.HandleFunc("GET /auth", func(w http.ResponseWriter, r *http.Request) {
+		cookieLogin, err := r.Cookie("login")
+		if err != nil {
+			switch {
+			case errors.Is(err, http.ErrNoCookie):
+				http.Error(w, "cookie not found", http.StatusBadRequest)
+			default:
+				log.Println(err)
+				http.Error(w, "server error", http.StatusInternalServerError)
+			}
+			return
+		}
+		cookiePassword, err := r.Cookie("password")
+		if err != nil {
+			switch {
+			case errors.Is(err, http.ErrNoCookie):
+				http.Error(w, "cookie not found", http.StatusBadRequest)
+			default:
+				log.Println(err)
+				http.Error(w, "server error", http.StatusInternalServerError)
+			}
+			return
+		}
+
+		user, err := database.QueryUserByUserNameAndPassword(db, cookieLogin.Value, cookiePassword.Value)
+		if err != nil {
+			fmt.Printf("Denied access\n")
+			w.Write([]byte("no cookie for you"))
+		} else {
+			fmt.Printf("user did smth %+v\n", user)
+			w.Write([]byte("you are: " + cookieLogin.Value))
+		}
+	})
+
 	router.HandleFunc("GET /register", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("This is the registration page"))
 	})
