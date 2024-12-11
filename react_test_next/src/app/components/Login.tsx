@@ -5,9 +5,10 @@ function Login() {
     function loginPressed()
     {
         axios
-      .post("http://localhost:8080/login", {
-        username: "exampleUser",
-        password: "examplePassword"
+      .post("http://localhost:8080/login", "login=exampleUser&password=examplePassword" ,{
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        }
     })
       .then((response) => {
         console.log(response.data); // Logs the server response
