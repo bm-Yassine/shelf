@@ -16,17 +16,18 @@ function Register() {
       {
         alert("Passwords do not match!");
       }
-      else
-      {
-          axios
-        .get("http://localhost:8080/register")
-        .then((response) => {
-          alert(response.data); 
-        })
-        .catch((error) => {
-          console.error("Error fetching data:", error);
-        });
-    }
+      axios
+      .post("http://localhost:8080/register", "login=" + username + "&password=" + password ,{
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        }
+    })
+      .then((response) => {
+        alert(response.data); 
+      })
+      .catch((error) => {
+        console.error("Error fetching data:", error);
+      });
     }
 
     return (

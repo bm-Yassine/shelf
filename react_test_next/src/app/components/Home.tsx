@@ -9,7 +9,7 @@ function Home() {
     useEffect(() => {
         // Function to fetch data
         const fetchData = async () => {
-            const response = await axios.get("http://localhost:8080/login");
+            const response = await axios.get("http://localhost:8080/auth");
             setU(response.data); // Save the response data
         };
 
