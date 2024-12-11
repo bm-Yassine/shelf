@@ -35,6 +35,9 @@ func QueryUsers(db *sql.DB) ([]User, error) {
 	return users, nil
 }
 
+// Queries the database for a user with the given username and password.
+//
+// Returns the user if found, [sql.ErrNoRows] otherwise.
 func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string) (User, error) {
 	var user User
 
