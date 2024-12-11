@@ -49,6 +49,9 @@ func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string
 	return user, nil
 }
 
+// Adds a new user with the specified username and password to the database.
+//
+// Returns an error when a user with the given username is already present in the database.
 func AddUser(db *sql.DB, userName string, password string) (int64, error) {
 	result, err := db.Exec("INSERT INTO users (UserName, Password) VALUES (?, ?)", userName, password)
 	if err != nil {
