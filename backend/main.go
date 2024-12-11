@@ -20,13 +20,9 @@ func main() {
 	}
 
 	router := http.NewServeMux()
-	router.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
-		w.Write([]byte("this is a login page"))
-	})
 	router.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
-		w.Header().Set("Access-Control-Allow-Credentials", "true")  
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
 		if r.Method == http.MethodOptions {
 			w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
@@ -54,19 +50,40 @@ func main() {
 			w.Write([]byte("Logged in"))
 		}
 
-		fmt.Println("Login:")
-		fmt.Printf("login: %v\n", login)
-		fmt.Printf("password: %v\n", password)
+		fmt.Printf("Login:\nlogin: %v\npassword: %v\n", login, password)
 	})
-	router.HandleFunc("GET /cookie", func(w http.ResponseWriter, r *http.Request) {
-		expire := time.Now().Add(time.Minute)
-		cookie := http.Cookie{Name: "login", Value: "abcd", Expires: expire}
-		http.SetCookie(w, &cookie)
+	router.HandleFunc("POST /register", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 
+		err := r.ParseForm()
+		if err != nil {
+			fmt.Println("Error parsing post")
+		}
+
+		login := r.FormValue("login")
+		password := r.FormValue("password")
+
+		_, err = database.AddUserRaw(db, login, password)
+		if err != nil {
+			w.Write([]byte("Could not create a new user"))
+		} else {
+			// in future will use http codes
+			w.Write([]byte("Created an account: " + login))
+		}
+
+		fmt.Printf("Register:\nlogin: %v\npassword: %v\n", login, password)
 	})
+
 	router.HandleFunc("GET /auth", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
-		w.Header().Set("Access-Control-Allow-Credentials", "true")  
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
 
 		cookieLogin, err := r.Cookie("login")
 		if err != nil {
@@ -105,27 +122,11 @@ func main() {
 		}
 	})
 
-	router.HandleFunc("GET /register", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("This is the registration page"))
-	})
-	router.HandleFunc("POST /register", func(w http.ResponseWriter, r *http.Request) {
-		err := r.ParseForm()
-		if err != nil {
-			fmt.Println("Error parsing post")
-		}
-
-		login := r.FormValue("login")
-		password := r.FormValue("password")
-
-		fmt.Println("Register:")
-		fmt.Printf("login: %v\n", login)
-		fmt.Printf("password: %v\n", password)
-	})
-
 	server := http.Server{
 		Addr:    ":8080",
 		Handler: router,
 	}
+
 	log.Println("Server started on port :8080")
 	server.ListenAndServe()
 }

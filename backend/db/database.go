@@ -3,12 +3,16 @@ package database
 import (
 	"database/sql"
 	"fmt"
-
-	"database/user"
 )
 
-func QueryUsers(db *sql.DB) ([]user.User, error) {
-	var users []user.User
+type User struct {
+	Id       int64
+	UserName string
+	Password string
+}
+
+func QueryUsers(db *sql.DB) ([]User, error) {
+	var users []User
 
 	rows, err := db.Query("SELECT * FROM users;")
 	if err != nil {
@@ -17,7 +21,7 @@ func QueryUsers(db *sql.DB) ([]user.User, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var user user.User
+		var user User
 		if err := rows.Scan(&user.Id, &user.UserName, &user.Password); err != nil {
 			return nil, fmt.Errorf("error while scanning: %v", err)
 		}
@@ -31,8 +35,8 @@ func QueryUsers(db *sql.DB) ([]user.User, error) {
 	return users, nil
 }
 
-func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string) (user.User, error) {
-	var user user.User
+func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string) (User, error) {
+	var user User
 
 	row := db.QueryRow("SELECT * FROM users WHERE UserName = ? AND Password = ?", userName, password)
 	if err := row.Scan(&user.Id, &user.UserName, &user.Password); err != nil {
@@ -46,11 +50,11 @@ func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string
 }
 
 func AddUserRaw(db *sql.DB, userName string, password string) (int64, error) {
-	user := user.User{UserName: userName, Password: password}
+	user := User{UserName: userName, Password: password}
 	return addUser(db, user)
 }
 
-func addUser(db *sql.DB, user user.User) (int64, error) {
+func addUser(db *sql.DB, user User) (int64, error) {
 	result, err := db.Exec("INSERT INTO users (UserName, Password) VALUES (?, ?)", user.UserName, user.Password)
 	if err != nil {
 		return 0, fmt.Errorf("error while inserting: %v", err)
