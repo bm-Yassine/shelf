@@ -70,7 +70,7 @@ func main() {
 		login := r.FormValue("login")
 		password := r.FormValue("password")
 
-		_, err = database.AddUserRaw(db, login, password)
+		_, err = database.AddUser(db, login, password)
 		if err != nil {
 			w.Write([]byte("Could not create a new user"))
 		} else {

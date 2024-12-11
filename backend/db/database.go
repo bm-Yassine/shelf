@@ -49,13 +49,8 @@ func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string
 	return user, nil
 }
 
-func AddUserRaw(db *sql.DB, userName string, password string) (int64, error) {
-	user := User{UserName: userName, Password: password}
-	return addUser(db, user)
-}
-
-func addUser(db *sql.DB, user User) (int64, error) {
-	result, err := db.Exec("INSERT INTO users (UserName, Password) VALUES (?, ?)", user.UserName, user.Password)
+func AddUser(db *sql.DB, userName string, password string) (int64, error) {
+	result, err := db.Exec("INSERT INTO users (UserName, Password) VALUES (?, ?)", userName, password)
 	if err != nil {
 		return 0, fmt.Errorf("error while inserting: %v", err)
 	}
