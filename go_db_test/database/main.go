@@ -48,6 +48,7 @@ func main() {
 			}
 
 			w.Header().Add("login-res", fmt.Sprintf("%v", err == nil))
+			w.Write([]byte(fmt.Sprintf("Welcome, %s!", user)))
 		}
 
 		file_server.ServeHTTP(w, r)

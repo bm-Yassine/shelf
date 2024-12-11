@@ -1,5 +1,30 @@
 import { Link } from "react-router-dom";
+import axios from "axios";
+import { useState } from "react";
+
 function Register() {
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+    const [repassword, setRePassword] = useState("");
+
+    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
+    
+    function registerPressed()
+    {
+        axios
+      .post("http://localhost:8080/register", "username=" + username + "&password=" + password + "&repassword=" + repassword ,{
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        }
+    })
+      .then((response) => {
+        alert(response.data); 
+      })
+      .catch((error) => {
+        console.error("Error fetching data:", error);
+      });
+    }
+
     return (
         <main><Link to="/login" >Back</Link>
         <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
@@ -11,68 +36,24 @@ function Register() {
                 <input 
                 name="username" 
                 placeholder="Username"
-                className="rounded-full border border-solid border-transparent 
-                transition-colors 
-                flex items-center justify-center 
-                bg-foreground text-background 
-                gap-2 
-                hover:bg-[#383838] 
-                dark:hover:bg-[#ccc] 
-                text-sm sm:text-base 
-                h-10 
-                sm:h-12 
-                px-4 
-                sm:px-5 
-                sm:min-
-                w-88"/>
+                onChange={e => setUsername(e.target.value)}
+                className={WhiteBox + "sm:min-w-88"}
+                />
                 <input 
                 name="password" 
                 placeholder="password"
-                className="rounded-full border border-solid border-transparent 
-                transition-colors 
-                flex items-center justify-center 
-                bg-foreground text-background 
-                gap-2 
-                hover:bg-[#383838] 
-                dark:hover:bg-[#ccc] 
-                text-sm sm:text-base 
-                h-10 
-                sm:h-12 
-                px-4 
-                sm:px-5 
-                sm:min-w-88"/>
+                onChange={e => setPassword(e.target.value)}
+                className={WhiteBox + "sm:min-w-88"}/>
                 <input 
                 name="passwordRepeat" 
                 placeholder="repeat password"
-                className="rounded-full border border-solid border-transparent 
-                transition-colors 
-                flex items-center justify-center 
-                bg-foreground text-background 
-                gap-2 
-                hover:bg-[#383838] 
-                dark:hover:bg-[#ccc] 
-                text-sm sm:text-base 
-                h-10 
-                sm:h-12 
-                px-4 
-                sm:px-5 
-                sm:min-w-88"/>
-                <Link to="/register" 
-                className="rounded-full border border-solid border-transparent 
-                transition-colors 
-                flex items-center justify-center 
-                bg-foreground text-background 
-                gap-2 
-                hover:bg-[#383838] 
-                dark:hover:bg-[#ccc] 
-                text-sm sm:text-base 
-                h-10 
-                sm:h-12 
-                px-4 
-                sm:px-5 
-                sm:min-w-44">
+                onChange={e => setRePassword(e.target.value)}
+                className={WhiteBox + "sm:min-w-88"}/>
+                <button 
+                onClick={registerPressed}
+                className={WhiteBox + "sm:min-w-44"}>
                 Register
-                </Link>
+                </button>
             </main>
           </div>
         </main>
