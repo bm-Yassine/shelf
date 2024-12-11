@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -45,6 +46,28 @@ func main() {
 				fmt.Printf("error while logging in: %v\n", err)
 			} else {
 				fmt.Printf("Successfully logged in as %+v\n", user)
+				// add cookie when login is successful
+				// insecure
+				cookie := http.Cookie{
+					Name:     "login",
+					Value:    userName,
+					Path:     "/",
+					MaxAge:   3600,
+					HttpOnly: true,
+					Secure:   true,
+					SameSite: http.SameSiteLaxMode,
+				}
+				cookie2 := http.Cookie{
+					Name:     "password",
+					Value:    password,
+					Path:     "/",
+					MaxAge:   3600,
+					HttpOnly: true,
+					Secure:   true,
+					SameSite: http.SameSiteLaxMode,
+				}
+				http.SetCookie(w, &cookie)
+				http.SetCookie(w, &cookie2)
 			}
 
 			w.Header().Add("login-res", fmt.Sprintf("%v", err == nil))
@@ -53,7 +76,46 @@ func main() {
 		file_server.ServeHTTP(w, r)
 	})
 
-	http.ListenAndServe(":80", nil)
+	// check cookie when user accesses /auth path
+	// and return his user name as "html"
+	http.HandleFunc("/auth", func(w http.ResponseWriter, r *http.Request) {
+		cookie, err := r.Cookie("login")
+		if err != nil {
+			switch {
+			case errors.Is(err, http.ErrNoCookie):
+				http.Error(w, "cookie not found", http.StatusBadRequest)
+			default:
+				log.Println(err)
+				http.Error(w, "server error", http.StatusInternalServerError)
+			}
+			w.Header().Add("login-res", fmt.Sprintf("%v", err == nil))
+			return
+		}
+		cookie2, err := r.Cookie("password")
+		if err != nil {
+			switch {
+			case errors.Is(err, http.ErrNoCookie):
+				http.Error(w, "cookie not found", http.StatusBadRequest)
+			default:
+				log.Println(err)
+				http.Error(w, "server error", http.StatusInternalServerError)
+			}
+			w.Header().Add("login-res", fmt.Sprintf("%v", err == nil))
+			return
+		}
+
+		user, err := database.QueryUserByUserNameAndPassword(db, cookie.Value, cookie2.Value)
+		if err != nil {
+			fmt.Printf("Denied access\n")
+			w.Write([]byte("no cookie for you"))
+		} else {
+			fmt.Printf("user did smth %+v\n", user)
+			w.Write([]byte("you are: " + cookie.Value))
+		}
+		w.Header().Add("login-res", fmt.Sprintf("%v", err == nil))
+	})
+
+	http.ListenAndServe(":8080", nil)
 }
 
 type Options struct {
