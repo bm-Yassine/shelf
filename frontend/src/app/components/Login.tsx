@@ -1,11 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate} from "react-router-dom";
 import axios from "axios";
 import { useState } from "react";
+
 
 function Login() {
 
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+    const navigate = useNavigate();
 
     //Box look definition
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base"
@@ -22,6 +24,7 @@ function Login() {
     })
       .then((response) => {
         alert(response.data); 
+        navigate("/");
       })
       .catch((error) => {
         console.error("Error fetching data:", error);
@@ -43,6 +46,7 @@ function Login() {
                   "h-10 sm:h-12 px-4 sm:px-5 sm:min-w-88"}
                 />
                 <input 
+                type = "password"
                 name="password" 
                 placeholder="password"
                 onChange={e => setPassword(e.target.value)}

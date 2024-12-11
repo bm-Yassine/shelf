@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useState } from "react";
 
@@ -6,6 +6,7 @@ function Register() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [repassword, setRePassword] = useState("");
+    const navigate = useNavigate();
 
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base"
     
@@ -16,19 +17,23 @@ function Register() {
       {
         alert("Passwords do not match!");
       }
-      axios
-      .post("http://localhost:8080/register", "login=" + username + "&password=" + password ,{
-        withCredentials: true,
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-        }
-    })
-      .then((response) => {
-        alert(response.data); 
-      })
-      .catch((error) => {
-        console.error("Error fetching data:", error);
-      });
+      else
+      {
+        axios
+        .post("http://localhost:8080/register", "login=" + username + "&password=" + password ,{
+          withCredentials: true,
+          headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+          }
+        })
+        .then((response) => {
+          alert(response.data); 
+          navigate("/login");
+        })
+        .catch((error) => {
+          console.error("Error fetching data:", error);
+        });
+      }
     }
 
     return (
@@ -48,12 +53,14 @@ function Register() {
                 />
                 <input 
                 name="password" 
+                type = "password"
                 placeholder="password"
                 onChange={e => setPassword(e.target.value)}
                 className={WhiteBox + 
                   "h-10 sm:h-12 px-4 sm:px-5 sm:min-w-88"}/>
                 <input 
-                name="passwordRepeat" 
+                name="passwordRepeat"
+                type = "password" 
                 placeholder="repeat password"
                 onChange={e => setRePassword(e.target.value)}
                 className={WhiteBox + 
