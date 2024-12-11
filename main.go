@@ -21,9 +21,11 @@ func main() {
 
 	router := http.NewServeMux()
 	router.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Write([]byte("this is a login page"))
 	})
 	router.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
 		err := r.ParseForm()
 		if err != nil {
 			fmt.Println("Error parsing post")
@@ -89,6 +91,7 @@ func main() {
 	})
 
 	router.HandleFunc("GET /register", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Write([]byte("This is the registration page"))
 	})
 	router.HandleFunc("POST /register", func(w http.ResponseWriter, r *http.Request) {
