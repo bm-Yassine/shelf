@@ -1,8 +1,22 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import axios from "axios";
 
 function Home() {
+    //Checks if user is already logged in.
+    const [un,setU] = useState("null")
+    useEffect(() => {
+        // Function to fetch data
+        const fetchData = async () => {
+            const response = await axios.get("http://localhost:8080/login");
+            setU(response.data); // Save the response data
+        };
 
+        fetchData(); // Call the function on component load
+      }, []); // Empty dependency array ensures it only runs once on load
+    
+    
     return (
         <main>
         <h1 
@@ -17,7 +31,7 @@ function Home() {
             style={{ fontSize: "2rem" }}>
             <i>terriblenes that is this home page!</i>
         </h1>
-        <h1>No ur not logged in yet.</h1>
+        <h1>{un}</h1>
         <Link to="/login" className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44">
             Login
         </Link>
