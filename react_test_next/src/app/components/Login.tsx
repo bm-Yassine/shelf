@@ -14,7 +14,7 @@ function Login() {
     function loginPressed()
     {
         axios
-      .post("http://localhost:8080/login", "username=" + username + "&password=" + password ,{
+      .post("http://localhost:8080/login", "login=" + username + "&password=" + password ,{
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
         }

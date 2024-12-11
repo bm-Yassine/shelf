@@ -19,11 +19,7 @@ function Register() {
       else
       {
           axios
-        .post("http://localhost:8080/register", "username=" + username + "&password=" + password,{
-          headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
-          }
-      })
+        .get("http://localhost:8080/register")
         .then((response) => {
           alert(response.data); 
         })
