@@ -18,6 +18,7 @@ function Register() {
       }
       axios
       .post("http://localhost:8080/register", "login=" + username + "&password=" + password ,{
+        withCredentials: true,
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
         }

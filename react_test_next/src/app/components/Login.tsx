@@ -15,6 +15,7 @@ function Login() {
     {
         axios
       .post("http://localhost:8080/login", "login=" + username + "&password=" + password ,{
+        withCredentials: true,
         headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
         }

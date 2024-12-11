@@ -5,14 +5,19 @@ import axios from "axios";
 
 function Home() {
     //Checks if user is already logged in.
-    const [un,setU] = useState("null")
+    const [un,setUn] = useState("null")
     useEffect(() => {
-        // Function to fetch data
         const fetchData = async () => {
-            const response = await axios.get("http://localhost:8080/auth");
-            setU(response.data); // Save the response data
+          try {
+            const response = await axios.get("http://localhost:8080/auth", {
+                withCredentials: true,
+              });
+            setUn(response.data); // Save the response data
+          } catch (error) {
+            console.error("Error fetching data:", error);
+            alert("An error occurred while fetching data.");
+          }
         };
-
         fetchData(); // Call the function on component load
       }, []); // Empty dependency array ensures it only runs once on load
     

@@ -21,11 +21,19 @@ func main() {
 
 	router := http.NewServeMux()
 	router.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
 		w.Write([]byte("this is a login page"))
 	})
 	router.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")  
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
 		err := r.ParseForm()
 		if err != nil {
 			fmt.Println("Error parsing post")
@@ -57,14 +65,19 @@ func main() {
 
 	})
 	router.HandleFunc("GET /auth", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")  
+
 		cookieLogin, err := r.Cookie("login")
 		if err != nil {
 			switch {
 			case errors.Is(err, http.ErrNoCookie):
-				http.Error(w, "cookie not found", http.StatusBadRequest)
+				w.Write([]byte("You are not logged in."))
+				//http.Error(w, "cookie not found", http.StatusBadRequest)
 			default:
 				log.Println(err)
-				http.Error(w, "server error", http.StatusInternalServerError)
+				w.Write([]byte("server error"))
+				//http.Error(w, "server error", http.StatusInternalServerError)
 			}
 			return
 		}
@@ -72,10 +85,12 @@ func main() {
 		if err != nil {
 			switch {
 			case errors.Is(err, http.ErrNoCookie):
-				http.Error(w, "cookie not found", http.StatusBadRequest)
+				w.Write([]byte("You are not logged in."))
+				//http.Error(w, "cookie not found", http.StatusBadRequest)
 			default:
 				log.Println(err)
-				http.Error(w, "server error", http.StatusInternalServerError)
+				w.Write([]byte("server error"))
+				//http.Error(w, "server error", http.StatusInternalServerError)
 			}
 			return
 		}
@@ -86,12 +101,11 @@ func main() {
 			w.Write([]byte("no cookie for you"))
 		} else {
 			fmt.Printf("user did smth %+v\n", user)
-			w.Write([]byte("you are: " + cookieLogin.Value))
+			w.Write([]byte("You are logged in as: " + cookieLogin.Value))
 		}
 	})
 
 	router.HandleFunc("GET /register", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Write([]byte("This is the registration page"))
 	})
 	router.HandleFunc("POST /register", func(w http.ResponseWriter, r *http.Request) {
