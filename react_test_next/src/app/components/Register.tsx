@@ -7,28 +7,35 @@ function Register() {
     const [password, setPassword] = useState("");
     const [repassword, setRePassword] = useState("");
 
-    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
+    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base"
     
     function registerPressed()
     {
-        axios
-      .post("http://localhost:8080/register", "username=" + username + "&password=" + password + "&repassword=" + repassword ,{
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-        }
-    })
-      .then((response) => {
-        alert(response.data); 
+      if(password != repassword)
+      {
+        alert("Passwords do not match!");
+      }
+      else
+      {
+          axios
+        .post("http://localhost:8080/register", "username=" + username + "&password=" + password,{
+          headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+          }
       })
-      .catch((error) => {
-        console.error("Error fetching data:", error);
-      });
+        .then((response) => {
+          alert(response.data); 
+        })
+        .catch((error) => {
+          console.error("Error fetching data:", error);
+        });
+    }
     }
 
     return (
         <main><Link to="/login" >Back</Link>
         <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-            <main className="flex flex-col gap-2 row-start-2 sm:items-start">
+            <main className="flex flex-col gap-2 row-start-2 sm:items-center">
                 <h1 
                     style={{ fontSize: "5rem" }}>
                     <b>Register.</b>
@@ -37,21 +44,25 @@ function Register() {
                 name="username" 
                 placeholder="Username"
                 onChange={e => setUsername(e.target.value)}
-                className={WhiteBox + "sm:min-w-88"}
+                className={WhiteBox + 
+                  "h-10 sm:h-12 px-4 sm:px-5 sm:min-w-88"}
                 />
                 <input 
                 name="password" 
                 placeholder="password"
                 onChange={e => setPassword(e.target.value)}
-                className={WhiteBox + "sm:min-w-88"}/>
+                className={WhiteBox + 
+                  "h-10 sm:h-12 px-4 sm:px-5 sm:min-w-88"}/>
                 <input 
                 name="passwordRepeat" 
                 placeholder="repeat password"
                 onChange={e => setRePassword(e.target.value)}
-                className={WhiteBox + "sm:min-w-88"}/>
+                className={WhiteBox + 
+                  "h-10 sm:h-12 px-4 sm:px-5 sm:min-w-88"}/>
                 <button 
                 onClick={registerPressed}
-                className={WhiteBox + "sm:min-w-44"}>
+                className={WhiteBox + 
+                  "h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"}>
                 Register
                 </button>
             </main>
