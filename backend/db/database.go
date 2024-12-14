@@ -14,7 +14,7 @@ type User struct {
 func QueryUsers(db *sql.DB) ([]User, error) {
 	var users []User
 
-	rows, err := db.Query("SELECT * FROM users;")
+	rows, err := db.Query("SELECT * FROM User;")
 	if err != nil {
 		return nil, fmt.Errorf("error with query: %v", err)
 	}
@@ -41,7 +41,7 @@ func QueryUsers(db *sql.DB) ([]User, error) {
 func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string) (User, error) {
 	var user User
 
-	row := db.QueryRow("SELECT * FROM users WHERE UserName = ? AND Password = ?", userName, password)
+	row := db.QueryRow("SELECT * FROM User WHERE UserName = ? AND Password = ?", userName, password)
 	if err := row.Scan(&user.Id, &user.UserName, &user.Password); err != nil {
 		if err == sql.ErrNoRows {
 			return user, fmt.Errorf("no user with username: '%v' and password: '%v'", userName, password)
@@ -57,7 +57,7 @@ func QueryUserByUserNameAndPassword(db *sql.DB, userName string, password string
 // Returns the id of the newly added user if successful,
 // or an error when there already is a user with the given username in the database.
 func AddUser(db *sql.DB, userName string, password string) (int64, error) {
-	result, err := db.Exec("INSERT INTO users (UserName, Password) VALUES (?, ?)", userName, password)
+	result, err := db.Exec("INSERT INTO User (UserName, Password) VALUES (?, ?)", userName, password)
 	if err != nil {
 		return 0, fmt.Errorf("error while inserting: %v", err)
 	}
