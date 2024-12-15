@@ -80,6 +80,90 @@ func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (Use
 	return user, nil
 }
 
+// Gets the wishlist of the user with the specified userId.
+//
+// TODO: Refactor into smaller functions, this shit is ugly as fuck
+func GetUserWishlist(db *sql.DB, userId int64) ([]Item, error) {
+	// retrieve all item ids
+	itemIdQuery := `
+SELECT Item.ItemId
+  FROM Item
+       JOIN
+       User ON Item.OwnerId = User.UserId
+ WHERE Item.Shelf = 0 AND
+       User.UserId = ?;`
+
+	itemIdRows, err := db.Query(itemIdQuery, userId)
+	if err != nil {
+		return nil, fmt.Errorf("error with query: %v", err)
+	}
+	defer itemIdRows.Close()
+
+	var itemIds []int64
+
+	for itemIdRows.Next() {
+		var id int64
+		if err := itemIdRows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("error while scanning item ids: %v", err)
+		}
+		itemIds = append(itemIds, id)
+	}
+
+	items := make([]Item, len(itemIds))
+
+	// retrieve item name (from ItemKind)
+	nameQuery := `
+SELECT ItemKind.Name
+  FROM ItemKind
+       JOIN
+       Item ON Item.ItemKindId = ItemKind.ItemKindId
+ WHERE Item.ItemId = ?;`
+
+	for i, itemId := range itemIds {
+		var itemName string
+		itemNameRow := db.QueryRow(nameQuery, itemId)
+		if err := itemNameRow.Scan(&itemName); err != nil {
+			return nil, fmt.Errorf("error while scanning item names: %v", err)
+		}
+		items[i].Name = itemName
+	}
+
+	// retrieve item kind tags
+	kindTagQuery := `
+SELECT KindTag.Name
+  FROM KindTag
+       JOIN
+       ItemKindTagRel ON ItemKindTagRel.KindTagId = KindTag.KindTagId
+       JOIN
+       ItemKind ON ItemKind.ItemKindId = ItemKindTagRel.ItemKindId
+       JOIN
+       Item ON Item.ItemKindId = ItemKind.ItemKindId
+ WHERE Item.ItemId = ?;`
+
+	for i, itemId := range itemIds {
+		var kindTags []KindTag
+		kindTagNameRows, err := db.Query(kindTagQuery, itemId)
+		if err != nil {
+			return nil, fmt.Errorf("error with query: %v", err)
+		}
+		defer kindTagNameRows.Close()
+
+		for kindTagNameRows.Next() {
+			var kindTagName string
+			if err := kindTagNameRows.Scan(&kindTagName); err != nil {
+				return nil, fmt.Errorf("error while scanning kind tags: %v", err)
+			}
+			kindTag := KindTag{
+				Name: kindTagName,
+			}
+			kindTags = append(kindTags, kindTag)
+		}
+		items[i].KindTags = kindTags
+	}
+
+	return items, nil
+}
+
 // Adds a new user with the specified username and password.
 //
 // Returns the id of the newly added user if successful,
