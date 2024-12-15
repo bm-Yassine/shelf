@@ -35,7 +35,7 @@ func GetUsers(db *sql.DB) ([]User, error) {
 	return users, nil
 }
 
-// Queries the database for a user with the given username and password.
+// Gets the user with the given username and password.
 //
 // Returns the user if found, [sql.ErrNoRows] otherwise.
 func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (User, error) {
@@ -52,7 +52,7 @@ func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (Use
 	return user, nil
 }
 
-// Adds a new user with the specified username and password to the database.
+// Adds a new user with the specified username and password.
 //
 // Returns the id of the newly added user if successful,
 // or an error when there already is a user with the given username in the database.
