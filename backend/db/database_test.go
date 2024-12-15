@@ -9,12 +9,15 @@ import (
 
 const DB_PATH string = `../test.db`
 
-// helper function to reduce duplication
+// Helper function to reduce code duplication.
+//
+// Use this instead of the normal way to reduce clutter.
 func openTestDB() *sql.DB {
 	db, _ := sql.Open("sqlite", DB_PATH)
 	return db
 }
 
+// Tests that the above function actually works.
 func TestOpenDB(t *testing.T) {
 	_, err := sql.Open("sqlite", DB_PATH)
 	if err != nil {
