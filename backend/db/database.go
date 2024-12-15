@@ -83,6 +83,7 @@ func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (Use
 // Gets the wishlist of the user with the specified userId.
 //
 // TODO: Refactor into smaller functions, this shit is ugly as fuck
+// TODO: Add GetUserOfferlist, and maybe GetUserShelf (for both lists at once)
 func GetUserWishlist(db *sql.DB, userId int64) ([]Item, error) {
 	// retrieve all item ids
 	itemIdQuery := `
