@@ -49,7 +49,7 @@ func (app *app) postLogin(w http.ResponseWriter, r *http.Request) {
 	login := r.FormValue("login")
 	password := r.FormValue("password")
 
-	_, err = database.QueryUserByUserNameAndPassword(app.DB, login, password)
+	_, err = database.QueryUserByNameAndPassword(app.DB, login, password)
 	if err != nil {
 		w.Write([]byte("Could not login"))
 	} else {
@@ -99,7 +99,7 @@ func (app *app) getLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = database.QueryUserByUserNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
+	_, err = database.QueryUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
 	if err != nil {
 		w.Write([]byte("no cookie for you"))
 	} else {
