@@ -5,10 +5,38 @@ import (
 	"fmt"
 )
 
+// NOTE: The fields in all structs below should probably be private
 type User struct {
 	Id       int64
 	Name     string
 	Password string
+}
+
+// High-level information about an item.
+//
+// This is not how items are stored in the database.
+type Item struct {
+	// From ItemKind table
+	Name string
+	// From Tag table
+	// Tags []Tag
+	// From KindTag table
+	KindTags []KindTag
+}
+
+// A template for an item.
+//
+// ItemKind to Item (in the database) is what a class is to an object.
+// type ItemKind struct {
+// }
+
+// Tag for Item.
+// type Tag struct {
+// }
+
+// Tag for ItemKind.
+type KindTag struct {
+	Name string
 }
 
 func GetUsers(db *sql.DB) ([]User, error) {
