@@ -11,7 +11,7 @@ type User struct {
 	Password string
 }
 
-func QueryUsers(db *sql.DB) ([]User, error) {
+func GetUsers(db *sql.DB) ([]User, error) {
 	var users []User
 
 	rows, err := db.Query("SELECT * FROM User;")
@@ -38,7 +38,7 @@ func QueryUsers(db *sql.DB) ([]User, error) {
 // Queries the database for a user with the given username and password.
 //
 // Returns the user if found, [sql.ErrNoRows] otherwise.
-func QueryUserByNameAndPassword(db *sql.DB, userName string, password string) (User, error) {
+func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (User, error) {
 	var user User
 
 	row := db.QueryRow("SELECT * FROM User WHERE Name = ? AND Password = ?", userName, password)

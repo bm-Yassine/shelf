@@ -22,12 +22,12 @@ func TestOpenDB(t *testing.T) {
 	}
 }
 
-func TestQueryUsers(t *testing.T) {
+func TestGetUsers(t *testing.T) {
 	db := openTestDB()
 
-	users, err := QueryUsers(db)
+	users, err := GetUsers(db)
 	if err != nil {
-		t.Fatalf("error in QueryUsers: %v", err)
+		t.Fatalf("error in GetUsers: %v", err)
 	}
 
 	expectedNames := []string{
