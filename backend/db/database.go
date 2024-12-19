@@ -87,11 +87,16 @@ func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (Use
 	return user, nil
 }
 
+// TODO: Maybe add GetUserShelf (for both lists at once)
+
 // Gets the wishlist of the user with the specified userId.
-//
-// TODO: Add GetUserOfferlist, and maybe GetUserShelf (for both lists at once)
 func GetUserWishlist(db *sql.DB, userId int64) ([]Item, error) {
 	return getUserList(db, userId, Wishlist)
+}
+
+// Gets the offerlist of the user with the specified userId.
+func GetUserOfferlist(db *sql.DB, userId int64) ([]Item, error) {
+	return getUserList(db, userId, Offerlist)
 }
 
 func getUserList(db *sql.DB, userId int64, shelf Shelf) ([]Item, error) {
