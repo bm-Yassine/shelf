@@ -82,10 +82,26 @@ func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (Use
 
 // Gets the wishlist of the user with the specified userId.
 //
-// TODO: Refactor into smaller functions, this shit is ugly as fuck
 // TODO: Add GetUserOfferlist, and maybe GetUserShelf (for both lists at once)
 func GetUserWishlist(db *sql.DB, userId int64) ([]Item, error) {
+	itemIds, err := getUserItemIds(db, userId)
+
+	if err != nil {
+		return nil, err
+	}
+
+	items, err := getItemsFromItemIds(db, itemIds)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return items, nil
+}
+
+func getUserItemIds(db *sql.DB, userId int64) ([]int64, error) {
 	// retrieve all item ids
+	// TODO: Item.Shelf = ?
 	itemIdQuery := `
 SELECT Item.ItemId
   FROM Item
@@ -110,8 +126,10 @@ SELECT Item.ItemId
 		itemIds = append(itemIds, id)
 	}
 
-	items := make([]Item, len(itemIds))
+	return itemIds, nil
+}
 
+func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 	// retrieve item name (from ItemKind)
 	nameQuery := `
 SELECT ItemKind.Name
@@ -119,6 +137,8 @@ SELECT ItemKind.Name
        JOIN
        Item ON Item.ItemKindId = ItemKind.ItemKindId
  WHERE Item.ItemId = ?;`
+
+	items := make([]Item, len(itemIds))
 
 	for i, itemId := range itemIds {
 		var itemName string
