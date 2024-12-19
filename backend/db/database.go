@@ -5,10 +5,15 @@ import (
 	"fmt"
 )
 
+// Wishlist or Offerlist.
+//
+// NOTE: Idk if this should be called "Shelf", "List" might be more appropriate.
 type Shelf uint8
 
 const (
+	// The items the user wants to give away.
 	Wishlist Shelf = iota
+	// The items the user wants to get.
 	Offerlist
 )
 
@@ -99,6 +104,7 @@ func GetUserOfferlist(db *sql.DB, userId int64) ([]Item, error) {
 	return getUserList(db, userId, Offerlist)
 }
 
+// Gets the specified list (Wishlist or Offerlist) of the user with the specified userId.
 func getUserList(db *sql.DB, userId int64, shelf Shelf) ([]Item, error) {
 	itemIds, err := getUserItemIds(db, userId, shelf)
 
@@ -115,6 +121,7 @@ func getUserList(db *sql.DB, userId int64, shelf Shelf) ([]Item, error) {
 	return items, nil
 }
 
+// Gets the ids of a user's items on the specifed shelf.
 func getUserItemIds(db *sql.DB, userId int64, shelf Shelf) ([]int64, error) {
 	// retrieve all item ids
 	itemIdQuery := `
@@ -144,6 +151,7 @@ SELECT Item.ItemId
 	return itemIds, nil
 }
 
+// Gets the Items associated with the specified item IDs.
 func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 	// retrieve item name (from ItemKind)
 	nameQuery := `
