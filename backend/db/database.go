@@ -5,6 +5,13 @@ import (
 	"fmt"
 )
 
+type Shelf uint8
+
+const (
+	Wishlist Shelf = iota
+	Offerlist
+)
+
 // NOTE: The fields in all structs below should probably be private
 type User struct {
 	Id       int64
@@ -84,7 +91,7 @@ func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (Use
 //
 // TODO: Add GetUserOfferlist, and maybe GetUserShelf (for both lists at once)
 func GetUserWishlist(db *sql.DB, userId int64) ([]Item, error) {
-	itemIds, err := getUserItemIds(db, userId)
+	itemIds, err := getUserItemIds(db, userId, Wishlist)
 
 	if err != nil {
 		return nil, err
@@ -99,18 +106,17 @@ func GetUserWishlist(db *sql.DB, userId int64) ([]Item, error) {
 	return items, nil
 }
 
-func getUserItemIds(db *sql.DB, userId int64) ([]int64, error) {
+func getUserItemIds(db *sql.DB, userId int64, shelf Shelf) ([]int64, error) {
 	// retrieve all item ids
-	// TODO: Item.Shelf = ?
 	itemIdQuery := `
 SELECT Item.ItemId
   FROM Item
        JOIN
        User ON Item.OwnerId = User.UserId
- WHERE Item.Shelf = 0 AND
+ WHERE Item.Shelf = ? AND
        User.UserId = ?;`
 
-	itemIdRows, err := db.Query(itemIdQuery, userId)
+	itemIdRows, err := db.Query(itemIdQuery, shelf, userId)
 	if err != nil {
 		return nil, fmt.Errorf("error with query: %v", err)
 	}
