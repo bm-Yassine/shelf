@@ -18,6 +18,8 @@ const (
 )
 
 // NOTE: The fields in all structs below should probably be private
+
+// A user. Has the same representation as in the database.
 type User struct {
 	Id       int64
 	Name     string
