@@ -11,32 +11,25 @@ import {
 import Home from "./components/Home";
 import Login from "./components/Login";
 import Register from "./components/Register";
+import Navbar from "./components/Navbar";
+
 
 //This just defines which part of the page to load.
 function App() {
     return (
-        <>
-            <Router>
-                <Routes>
-                    <Route
-                        path="/"
-                        element={<Home />}
-                    />
-                    <Route
-                        path="/login"
-                        element={<Login />}
-                    />
-                    <Route
-                        path="/register"
-                        element={<Register />}
-                    />
-                    <Route
-                        path="*"
-                        element={<Navigate to="/" />}
-                    />
-                </Routes>
-            </Router>
-        </>
+        <Router>
+            <div className="min-h-screen bg-background dark:bg-[#121212]">
+                <Navbar />
+                <main className="container mx-auto pt-16 px-4">
+                    <Routes>
+                        <Route path="/" element={<Home />} />
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/register" element={<Register />} />
+                        <Route path="*" element={<Navigate to="/" />} />
+                    </Routes>
+                </main>
+            </div>
+        </Router>
     );
 }
 
