@@ -243,6 +243,37 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 	return items, nil
 }
 
+// Gets all items with names (taken from ItemKind) starting with `name`.
+func GetItemsWithNameStartingWith(db *sql.DB, name string) ([]Item, error) {
+	// NOTE: this function is probably unoptimized due to reuse of getItemsFromItemIds
+
+	itemIdQuery := `
+SELECT Item.ItemId
+  FROM ItemKind
+       JOIN
+       Item ON ItemKind.ItemKindId = Item.ItemKindId
+ WHERE ItemKind.Name LIKE ?;`
+
+	var itemIds []int64
+
+	itemIdRows, err := db.Query(itemIdQuery, name+"%")
+	if err != nil {
+		return nil, fmt.Errorf("error with query: %v", err)
+	}
+	defer itemIdRows.Close()
+
+	for itemIdRows.Next() {
+		var itemId int64
+
+		if err := itemIdRows.Scan(&itemId); err != nil {
+			return nil, fmt.Errorf("error while scanning item ids: %v", err)
+		}
+		itemIds = append(itemIds, itemId)
+	}
+
+	return getItemsFromItemIds(db, itemIds)
+}
+
 // Adds a new user with the specified username and password.
 //
 // Returns the id of the newly added user if successful,
