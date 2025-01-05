@@ -171,6 +171,69 @@ func TestOfferlist(t *testing.T) {
 	}
 }
 
+func TestGetItemsWithNameStartingWith(t *testing.T) {
+	db := openTestDB()
+
+	const NAME string = "Nvidia"
+
+	items, err := GetItemsWithNameStartingWith(db, NAME)
+	if err != nil {
+		t.Fatalf("Error in GetUserWishlist: %v", err)
+	}
+
+	t.Fatalf("chuj: %v", len(items))
+
+	expectedItems := []Item{
+		{
+			Name:     "Nvidia RTX 4090",
+			KindTags: []KindTag{{Name: "GPU"}, {Name: "PC part"}},
+		},
+		{
+			Name:     "Nvidia RTX 3050",
+			KindTags: []KindTag{{Name: "GPU"}, {Name: "PC part"}},
+		},
+		{
+			Name:     "Nvidia RTX 4090",
+			KindTags: []KindTag{{Name: "GPU"}, {Name: "PC part"}},
+		},
+		{
+			Name:     "Nvidia RTX 4090",
+			KindTags: []KindTag{{Name: "GPU"}, {Name: "PC part"}},
+		},
+	}
+
+	for i := range expectedItems {
+		expectedItem := expectedItems[i]
+		item := items[i]
+		expectedKindTags := expectedItem.KindTags
+		kindTags := item.KindTags
+
+		kindTagsAreSame := true
+
+		if len(expectedKindTags) != len(kindTags) {
+			kindTagsAreSame = false
+		} else {
+			for i := range expectedKindTags {
+				if expectedKindTags[i] != kindTags[i] {
+					kindTagsAreSame = false
+					break
+				}
+			}
+		}
+
+		if expectedItem.Name != item.Name || !kindTagsAreSame {
+			t.Fatalf(
+				"Item %v was expected to be ['%v', '%v'], got ['%v', '%v']",
+				i,
+				expectedItem.Name,
+				expectedKindTags,
+				item.Name,
+				kindTags,
+			)
+		}
+	}
+}
+
 // NOTE: Should probably be deleted, not sure anymore why i wrote this
 func TestSomething(t *testing.T) {
 	db := openTestDB()
