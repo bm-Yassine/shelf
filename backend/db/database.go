@@ -170,9 +170,7 @@ SELECT Item.ItemId
 	return itemIds, nil
 }
 
-// Gets the Items associated with the specified item IDs.
-func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
-	// retrieve item name (from ItemKind)
+func loadItemName(db *sql.DB, item *Item, itemId int64) error {
 	nameQuery := `
 SELECT ItemKind.Name
   FROM ItemKind
@@ -180,18 +178,18 @@ SELECT ItemKind.Name
        Item ON Item.ItemKindId = ItemKind.ItemKindId
  WHERE Item.ItemId = ?;`
 
-	items := make([]Item, len(itemIds))
-
-	for i, itemId := range itemIds {
-		var itemName string
-		itemNameRow := db.QueryRow(nameQuery, itemId)
-		if err := itemNameRow.Scan(&itemName); err != nil {
-			return nil, fmt.Errorf("error while scanning item names: %v", err)
-		}
-		items[i].Name = itemName
+	var itemName string
+	itemNameRow := db.QueryRow(nameQuery, itemId)
+	if err := itemNameRow.Scan(&itemName); err != nil {
+		return fmt.Errorf("error while scanning item names: %v", err)
 	}
 
-	// retrieve item kind tags
+	item.Name = itemName
+
+	return nil
+}
+
+func loadItemKindTags(db *sql.DB, item *Item, itemId int64) error {
 	kindTagQuery := `
 SELECT KindTag.Name
   FROM KindTag
@@ -203,25 +201,49 @@ SELECT KindTag.Name
        Item ON Item.ItemKindId = ItemKind.ItemKindId
  WHERE Item.ItemId = ?;`
 
-	for i, itemId := range itemIds {
-		var kindTags []KindTag
-		kindTagNameRows, err := db.Query(kindTagQuery, itemId)
-		if err != nil {
-			return nil, fmt.Errorf("error with query: %v", err)
-		}
-		defer kindTagNameRows.Close()
+	var kindTags []KindTag
+	kindTagNameRows, err := db.Query(kindTagQuery, itemId)
+	if err != nil {
+		return fmt.Errorf("error with query: %v", err)
+	}
+	defer kindTagNameRows.Close()
 
-		for kindTagNameRows.Next() {
-			var kindTagName string
-			if err := kindTagNameRows.Scan(&kindTagName); err != nil {
-				return nil, fmt.Errorf("error while scanning kind tags: %v", err)
-			}
-			kindTag := KindTag{
-				Name: kindTagName,
-			}
-			kindTags = append(kindTags, kindTag)
+	for kindTagNameRows.Next() {
+		var kindTagName string
+		if err := kindTagNameRows.Scan(&kindTagName); err != nil {
+			return fmt.Errorf("error while scanning kind tags: %v", err)
 		}
-		items[i].KindTags = kindTags
+		kindTag := KindTag{
+			Name: kindTagName,
+		}
+		kindTags = append(kindTags, kindTag)
+	}
+	item.KindTags = kindTags
+
+	return nil
+}
+
+// Gets the Items associated with the specified item IDs.
+func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
+	// retrieve item name (from ItemKind)
+
+	items := make([]Item, len(itemIds))
+
+	for i, itemId := range itemIds {
+		err := loadItemName(db, &items[i], itemId)
+		if err != nil {
+			return nil, err
+		}
+
+	}
+
+	// retrieve item kind tags
+
+	for i, itemId := range itemIds {
+		err := loadItemKindTags(db, &items[i], itemId)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	return items, nil
