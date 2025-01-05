@@ -225,8 +225,6 @@ SELECT KindTag.Name
 
 // Gets the Items associated with the specified item IDs.
 func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
-	// retrieve item name (from ItemKind)
-
 	items := make([]Item, len(itemIds))
 
 	for i, itemId := range itemIds {
@@ -234,11 +232,7 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 		if err != nil {
 			return nil, err
 		}
-
 	}
-
-	// retrieve item kind tags
-
 	for i, itemId := range itemIds {
 		err := loadItemKindTags(db, &items[i], itemId)
 		if err != nil {
