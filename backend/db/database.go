@@ -77,6 +77,23 @@ func GetUsers(db *sql.DB) ([]User, error) {
 	return users, nil
 }
 
+// Gets the user with the given username.
+//
+// Returns the user if found, [sql.ErrNoRows] otherwise.
+func GetUserByName(db *sql.DB, userName string) (User, error) {
+	var user User
+
+	row := db.QueryRow("SELECT * FROM User WHERE Name = ?", userName)
+	if err := row.Scan(&user.Id, &user.Name, &user.Password); err != nil {
+		if err == sql.ErrNoRows {
+			return user, fmt.Errorf("no user with username: '%v'", userName)
+		}
+		return user, fmt.Errorf("error while scanning: %v", err)
+	}
+
+	return user, nil
+}
+
 // Gets the user with the given username and password.
 //
 // Returns the user if found, [sql.ErrNoRows] otherwise.
