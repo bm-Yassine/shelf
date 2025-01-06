@@ -328,7 +328,7 @@ SELECT Item.ItemId
 		if err := itemIdRows.Scan(&itemId); err != nil {
 			return nil, fmt.Errorf("error while scanning item ids: %v", err)
 		}
-		itemIds = append(itemIds, kindTagId)
+		itemIds = append(itemIds, itemId)
 	}
 
 	return itemIds, nil
