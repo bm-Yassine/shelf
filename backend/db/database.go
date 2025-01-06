@@ -274,6 +274,66 @@ SELECT Item.ItemId
 	return getItemsFromItemIds(db, itemIds)
 }
 
+// Gets ids of all KindTags with names starting with `name`.
+func getKindTagIdsWithNameStartingWith(db *sql.DB, name string) ([]int64, error) {
+	kindTagIdQuery := `
+SELECT KindTagId
+  FROM KindTag
+ WHERE Name LIKE ?;`
+
+	kindTagIdRows, err := db.Query(kindTagIdQuery, name+"%")
+	if err != nil {
+		return nil, fmt.Errorf("error with query: %v", err)
+	}
+	defer kindTagIdRows.Close()
+
+	var kindTagIds []int64
+
+	for kindTagIdRows.Next() {
+		var kindTagId int64
+
+		if err := kindTagIdRows.Scan(&kindTagId); err != nil {
+			return nil, fmt.Errorf("error while scanning kind tag ids: %v", err)
+		}
+		kindTagIds = append(kindTagIds, kindTagId)
+	}
+
+	return kindTagIds, nil
+}
+
+// Gets ids of all items with the given KindTag.
+func getItemIdsWithKindTag(db *sql.DB, kindTagId int64) ([]int64, error) {
+	itemIdQuery := `
+SELECT Item.ItemId
+  FROM Item
+       JOIN
+       ItemKind ON ItemKind.ItemKindId = Item.ItemKindId
+       JOIN
+       ItemKindTagRel ON ItemKindTagRel.ItemKindId = ItemKind.ItemKindId
+       JOIN
+       KindTag ON KindTag.KindTagId = ItemKindTagRel.KindTagId
+ WHERE KindTag.KindTagId = ?;`
+
+	itemIdRows, err := db.Query(itemIdQuery, kindTagId)
+	if err != nil {
+		return nil, fmt.Errorf("error with query: %v", err)
+	}
+	defer itemIdRows.Close()
+
+	var itemIds []int64
+
+	for itemIdRows.Next() {
+		var itemId int64
+
+		if err := itemIdRows.Scan(&itemId); err != nil {
+			return nil, fmt.Errorf("error while scanning item ids: %v", err)
+		}
+		itemIds = append(itemIds, kindTagId)
+	}
+
+	return itemIds, nil
+}
+
 // Adds a new user with the specified username and password.
 //
 // Returns the id of the newly added user if successful,
