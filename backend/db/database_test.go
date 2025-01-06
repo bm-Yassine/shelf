@@ -231,3 +231,49 @@ func TestGetItemsWithNameStartingWith(t *testing.T) {
 		}
 	}
 }
+
+func TestGetKindTagIdsWithNameStartingWith(t *testing.T) {
+	db := openTestDB()
+
+	const NAME string = "PC"
+
+	kindTagIds, err := getKindTagIdsWithNameStartingWith(db, NAME)
+	if err != nil {
+		t.Fatalf("Error in getKindTagIdsWithNameStartingWith: %v", err)
+	}
+
+	expectedIds := []int64{6}
+	if len(expectedIds) != len(kindTagIds) {
+		t.Fatalf("Expected %v items, got %v", len(expectedIds), len(kindTagIds))
+	}
+
+	for i := range expectedIds {
+		if expectedIds[i] != kindTagIds[i] {
+			t.Fatalf("Id was expected to be %v, got %v", expectedIds[i], kindTagIds[i])
+		}
+	}
+
+}
+
+func TestGetItemIdsWithKindTag(t *testing.T) {
+	db := openTestDB()
+
+	const KIND_TAG_ID int64 = 6
+
+	itemIds, err := getItemIdsWithKindTag(db, KIND_TAG_ID)
+	if err != nil {
+		t.Fatalf("Error in getItemIdsWithKindTag: %v", err)
+	}
+
+	expectedIds := []int64{1, 3, 4, 5, 6}
+	if len(expectedIds) != len(itemIds) {
+		t.Fatalf("Expected %v items, got %v", len(expectedIds), len(itemIds))
+	}
+
+	for i := range expectedIds {
+		if expectedIds[i] != itemIds[i] {
+			t.Fatalf("Id was expected to be %v, got %v", expectedIds[i], itemIds[i])
+		}
+	}
+
+}
