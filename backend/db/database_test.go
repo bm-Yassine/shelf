@@ -181,8 +181,6 @@ func TestGetItemsWithNameStartingWith(t *testing.T) {
 		t.Fatalf("Error in GetUserWishlist: %v", err)
 	}
 
-	t.Fatalf("chuj: %v", len(items))
-
 	expectedItems := []Item{
 		{
 			Name:     "Nvidia RTX 4090",
