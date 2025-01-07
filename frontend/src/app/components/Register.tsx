@@ -28,7 +28,10 @@ function Register() {
         })
         .then((response) => {
           alert(response.data); 
-          navigate("/login");
+          if(response.data == "Created an account: " + username)
+          {
+            navigate("/login");
+          }
         })
         .catch((error) => {
           console.error("Error fetching data:", error);
