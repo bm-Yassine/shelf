@@ -354,7 +354,7 @@ func AddUser(db *sql.DB, userName string, password string) (int64, error) {
 
 func GetUserHash(db *sql.DB, userName string) (string, error) {
 	var passwordHash string
-	query := "SELECT Password FROM users WHERE UserName = ?"
+	query := "SELECT Password FROM User WHERE UserName = ?"
 
 	row := db.QueryRow(query, userName)
 	if err := row.Scan(&passwordHash); err != nil {
