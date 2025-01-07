@@ -2,10 +2,13 @@ package main
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"time"
 
 	"server/db"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 func prepareResponse(w http.ResponseWriter) {
@@ -49,12 +52,17 @@ func (app *app) postLogin(w http.ResponseWriter, r *http.Request) {
 	login := r.FormValue("login")
 	password := r.FormValue("password")
 
-	_, err = database.GetUserByNameAndPassword(app.DB, login, password)
+	user, err := database.GetUserHash(app.DB, login)
 	if err != nil {
+		w.Write([]byte("Could not login"))
+	}
+
+	if err = bcrypt.CompareHashAndPassword([]byte(user), []byte(password)); err != nil {
+		log.Println(err)
 		w.Write([]byte("Could not login"))
 	} else {
 		setCookie(w, "login", login, 5*time.Minute)
-		setCookie(w, "password", password, 5*time.Minute)
+		setCookie(w, "password", user, 5*time.Minute)
 
 		w.Write([]byte("Logged in"))
 	}
@@ -77,7 +85,9 @@ func (app *app) postRegister(w http.ResponseWriter, r *http.Request) {
 	login := r.FormValue("login")
 	password := r.FormValue("password")
 
-	_, err = database.AddUser(app.DB, login, password)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+
+	_, err = database.AddUser(app.DB, login, string(hashedPassword))
 	if err != nil {
 		w.Write([]byte("Could not create a new user"))
 	} else {

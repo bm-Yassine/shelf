@@ -351,3 +351,18 @@ func AddUser(db *sql.DB, userName string, password string) (int64, error) {
 
 	return id, nil
 }
+
+func GetUserHash(db *sql.DB, userName string) (string, error) {
+	var passwordHash string
+	query := "SELECT Password FROM User WHERE UserName = ?"
+
+	row := db.QueryRow(query, userName)
+	if err := row.Scan(&passwordHash); err != nil {
+		if err == sql.ErrNoRows {
+			return "", fmt.Errorf("no user with username: '%v'", userName)
+		}
+		return "", fmt.Errorf("error while scanning: %v", err)
+	}
+
+	return passwordHash, nil
+}
