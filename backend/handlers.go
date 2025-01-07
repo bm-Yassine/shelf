@@ -1,12 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
+	database "server/db"
 	"time"
-
-	"server/db"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -114,5 +115,76 @@ func (app *app) getLogin(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("no cookie for you"))
 	} else {
 		w.Write([]byte("You are logged in as: " + cookieLogin.Value))
+	}
+}
+
+func (app *app) getShelf(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	userNameCookie, err := getCookie(w, r, "login")
+	if err != nil {
+		return
+	}
+
+	userName := userNameCookie.Value
+
+	user, err := database.GetUserByName(app.DB, userName)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+	}
+
+	list := r.FormValue("list")
+
+	if list == "" /* get both lists */ {
+		type Shelf struct {
+			Wishlist  []database.Item
+			Offerlist []database.Item
+		}
+
+		wishlist, err := database.GetUserWishlist(app.DB, user.Id)
+		if err != nil {
+			w.Write([]byte(fmt.Sprint(err)))
+		}
+		offerlist, err := database.GetUserOfferlist(app.DB, user.Id)
+		if err != nil {
+			w.Write([]byte(fmt.Sprint(err)))
+		}
+
+		shelf := Shelf{
+			Wishlist:  wishlist,
+			Offerlist: offerlist,
+		}
+
+		shelfJson, err := json.MarshalIndent(shelf, "", "  ")
+		if err != nil {
+			w.Write([]byte(fmt.Sprintln(err)))
+		}
+
+		w.Write(shelfJson)
+	} else if list == "wish" /* get wishlist */ {
+		wishlist, err := database.GetUserWishlist(app.DB, user.Id)
+		if err != nil {
+			w.Write([]byte(fmt.Sprint(err)))
+		}
+
+		wishlistJson, err := json.MarshalIndent(wishlist, "", "  ")
+		if err != nil {
+			w.Write([]byte(fmt.Sprintln(err)))
+		}
+
+		w.Write(wishlistJson)
+	} else if list == "offer" /* get offerlist */ {
+		offerlist, err := database.GetUserOfferlist(app.DB, user.Id)
+		if err != nil {
+			w.Write([]byte(fmt.Sprint(err)))
+		}
+
+		offerlistJson, err := json.MarshalIndent(offerlist, "", "  ")
+		if err != nil {
+			w.Write([]byte(fmt.Sprintln(err)))
+		}
+
+		w.Write(offerlistJson)
 	}
 }
