@@ -109,7 +109,7 @@ func (app *app) getLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = database.QueryUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
+	_, err = database.GetUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
 	if err != nil {
 		w.Write([]byte("no cookie for you"))
 	} else {
