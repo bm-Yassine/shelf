@@ -188,3 +188,23 @@ func (app *app) getShelf(w http.ResponseWriter, r *http.Request) {
 		w.Write(offerlistJson)
 	}
 }
+
+func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	itemName := r.FormValue("name")
+	fmt.Println(itemName)
+
+	items, err := database.GetItemsWithNameStartingWith(app.DB, itemName)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+	}
+
+	itemsJson, err := json.Marshal(items)
+	if err != nil {
+		w.Write([]byte(fmt.Sprintln(err)))
+	}
+
+	w.Write(itemsJson)
+}
