@@ -156,7 +156,7 @@ func (app *app) getShelf(w http.ResponseWriter, r *http.Request) {
 			Offerlist: offerlist,
 		}
 
-		shelfJson, err := json.MarshalIndent(shelf, "", "  ")
+		shelfJson, err := json.Marshal(shelf)
 		if err != nil {
 			w.Write([]byte(fmt.Sprintln(err)))
 		}
@@ -168,7 +168,7 @@ func (app *app) getShelf(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte(fmt.Sprint(err)))
 		}
 
-		wishlistJson, err := json.MarshalIndent(wishlist, "", "  ")
+		wishlistJson, err := json.Marshal(wishlist)
 		if err != nil {
 			w.Write([]byte(fmt.Sprintln(err)))
 		}
@@ -180,7 +180,7 @@ func (app *app) getShelf(w http.ResponseWriter, r *http.Request) {
 			w.Write([]byte(fmt.Sprint(err)))
 		}
 
-		offerlistJson, err := json.MarshalIndent(offerlist, "", "  ")
+		offerlistJson, err := json.Marshal(offerlist)
 		if err != nil {
 			w.Write([]byte(fmt.Sprintln(err)))
 		}
