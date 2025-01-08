@@ -62,6 +62,7 @@ function User() {
     //Box look definition
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base"
     
+    //Runs on load
     useEffect(() => {
         const fetchData = async () => {
             //Check if user is logged in

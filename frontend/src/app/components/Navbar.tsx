@@ -1,9 +1,10 @@
 import { Link , useNavigate} from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 
 function Navbar() {
     const [isDark, setIsDark] = useState(false);
+    const [query,setQuery] = useState("");
 
     const navigate = useNavigate();
 
@@ -14,8 +15,27 @@ function Navbar() {
         themeContainer: "flex items-center gap-2",
         themeText: "text-gray-700 dark:text-white text-sm",
         themeSwitch: "w-12 h-6 rounded-full bg-gray-200 dark:bg-gray-600 relative cursor-pointer transition-colors",
-        switchKnob: `w-5 h-5 rounded-full bg-white absolute top-0.5 ${isDark ? 'right-0.5' : 'left-0.5'} transition-all shadow-md`
+        switchKnob: `w-5 h-5 rounded-full bg-white absolute top-0.5 ${isDark ? 'right-0.5' : 'left-0.5'} transition-all shadow-md`,
+        searchBar: "rounded-full border border-solid border-black text-black"
     };
+
+    //Runs on reload
+    useEffect(() => {
+            const fetchData = async () => {
+                if(window.location.hash.substring(0,8) == "#/search")
+                {
+                    setQuery(window.location.hash.substring(9));
+                }
+            };
+            fetchData(); // Call the function on component load
+          }, []); // Empty dependency array ensures it only runs once on load
+    
+
+    function SearchPressed()
+    {
+        navigate("/search/" + query);
+        navigate(0); //Yes. This is necessary. Unless someone can figure out how to reload search when the link changes.
+    }
 
     function AccountPressed()
     {
@@ -51,7 +71,14 @@ function Navbar() {
                     Account
                 </button>
             </div>
-
+            <div className={navStyles.linkContainer}>
+                <input className = {navStyles.searchBar} 
+                placeholder="Search for item/user"
+                onChange={(a) => setQuery(a.target.value)}
+                onKeyDown={(a) => {if(a.key === "Enter"){SearchPressed()}}}
+                value={query}>
+                </input>
+            </div>
             <div className={navStyles.themeContainer}>
                 <span className={navStyles.themeText}>
                     {isDark ? 'Dark' : 'Light'}
