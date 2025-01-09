@@ -277,3 +277,16 @@ func TestGetItemIdsWithKindTag(t *testing.T) {
 	}
 
 }
+
+// func TestDeleteItem(t *testing.T) {
+// 	//
+// 	db := openTestDB()
+//
+// 	const ITEM_NAME string = "Some bike 1"
+// 	const USER_NAME string = "Pararos"
+//
+// 	err := DeleteItem(db, ITEM_NAME, USER_NAME)
+// 	if err != nil {
+// 		t.Fatalf("Error in DeleteItem: %v", err)
+// 	}
+// }

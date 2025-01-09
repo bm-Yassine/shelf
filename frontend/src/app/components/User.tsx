@@ -11,53 +11,8 @@ function User() {
     const [ready,setReady] = useState(false)
     const [userFound,setUserFound] = useState(true) //Change to false once user check is implemented
 
-    //FOR TESTING - Delete later
-    const Wishlist =  [
-    {
-        "Name": "Nvidia RTX 4090",
-        "KindTags": [
-          {
-            "Name": "GPU"
-          },
-          {
-            "Name": "PC part"
-          }
-        ]
-      }
-  ]
-
-  const Offerlist =  [
-    {
-      "Name": "Nvidia RTX 3050",
-      "KindTags": [
-        {
-          "Name": "GPU"
-        },
-        {
-          "Name": "PC part"
-        }
-      ]
-    },
-    {
-      "Name": "AMD Ryzen 5800",
-      "KindTags": [
-        {
-          "Name": "CPU"
-        },
-        {
-          "Name": "PC part"
-        }
-      ]
-    },
-    {
-      "Name": "Some bike 1",
-      "KindTags": [
-        {
-          "Name": "Bike"
-        }
-      ]
-    }
-  ]
+    const [Wishlist,setWishlist] = useState([{Name: "null", KindTags: [{Name: "Null"}]}])
+    const [Offerlist,setOfferlist] = useState([{Name: "null", KindTags: [{Name: "Null"}]}])
 
     //Box look definition
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base"
@@ -71,15 +26,23 @@ function User() {
                 withCredentials: true,
               });
             setUn(response.data); // Save the response data
-            setReady(true);
           } catch (error) {
             console.error("Error fetching data:", error);
             alert("An error occurred while fetching data.");
           }
           //TODO Check if user even exists
-          //TODO Get info about shelves and trades of the user we're looking at
-
-
+          try {
+            const response = await axios.get("http://localhost:8080/shelf", {
+                withCredentials: true,
+              });
+            setWishlist(response.data.Wishlist);
+            setOfferlist(response.data.Offerlist);
+          } catch (error) {
+            console.error("Error fetching data:", error);
+            alert("An error occurred while fetching data.");
+          }
+          //TODO Get info about trades of the user we're looking at
+          setReady(true);
         };
         fetchData(); // Call the function on component load
       }, []); // Empty dependency array ensures it only runs once on load

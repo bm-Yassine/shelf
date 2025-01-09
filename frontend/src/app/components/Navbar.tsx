@@ -34,8 +34,9 @@ function Navbar() {
 
     function SearchPressed()
     {
+        var reload = window.location.hash.substring(0,8) == "#/search"
         navigate("/search/" + query);
-        navigate(0); //Yes. This is necessary. Unless someone can figure out how to reload search when the link changes.
+        if(reload){navigate(0)}
     }
 
     function AccountPressed()
