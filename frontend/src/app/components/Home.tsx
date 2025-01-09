@@ -7,6 +7,7 @@ import Cookies from "js-cookie";
 function Home() {
     //Checks if user is already logged in.
     const [un,setUn] = useState("null")
+    const [ready,setReady] = useState(false)
     useEffect(() => {
         const fetchData = async () => {
           try {
@@ -14,6 +15,7 @@ function Home() {
                 withCredentials: true,
               });
             setUn(response.data); // Save the response data
+            setReady(true);
           } catch (error) {
             console.error("Error fetching data:", error);
             alert("An error occurred while fetching data.");
@@ -29,34 +31,11 @@ function Home() {
       window.location.reload();
     }
 
-    if(un == "You are not logged in.")
+    if(ready)
     {
-      return (
+    return (
           <main>
           <h1 
-              style={{ fontSize: "10rem" }}>
-              <b>The Item Exchange</b>
-          </h1>
-          <h1 
-              style={{ fontSize: "5rem" }}>
-              <b>This is <i>barely</i> functional.</b>
-          </h1>
-          <h1 
-              style={{ fontSize: "2rem" }}>
-              <i>Have fun!</i>
-          </h1>
-          <h1>{un}</h1>
-          <Link to="/login" className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44">
-              Login
-          </Link>
-          </main>
-      );
-    }
-    else
-    {
-      return (
-        <main>
-        <h1 
             style={{ fontSize: "10rem" }}>
             <b>The Item Exchange</b>
         </h1>
@@ -68,15 +47,22 @@ function Home() {
             style={{ fontSize: "2rem" }}>
             <i>Have fun!</i>
         </h1>
+
         <h1>{un}</h1>
-        <button 
-        onClick={LogOut}
-        className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44">
+        {un == "You are not logged in." ? 
+        (<Link to="/login"
+            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44">
+            Login
+        </Link>) 
+        :(<button 
+          onClick={LogOut}
+          className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44">
           Log Out
-        </button>
-        </main>
-      );
-    }
+        </button>)
+        }
+          </main>
+    );
+  }
 };
 
 export default Home;

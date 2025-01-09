@@ -3,16 +3,22 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
+  --background: #E2F1E7;
   --foreground: #171717;
+  --c-100:#243642;
+  --c-80:#374e60;
+  --c-60:#387478;
+  --c-30:#629584;
 }
 
+
+/*
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #E2F1E7;
+    --foreground: #243642;
   }
-}
+}*/ 
 
 body {
   color: var(--foreground);
