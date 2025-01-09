@@ -24,24 +24,23 @@ function User() {
           try {
             const response = await axios.get("http://localhost:8080/auth", {
                 withCredentials: true,
-              });
+            });
             setUn(response.data); // Save the response data
-          } catch (error) {
+          
+            //TODO Check if user even exists
+            
+            const response2 = await axios.get("http://localhost:8080/user/" + window.location.hash.substring(7) , {
+              withCredentials: true,
+            });
+            setWishlist(response2.data.Wishlist);
+            setOfferlist(response2.data.Offerlist);
+
+            //TODO Get info about trades of the user we're looking at
+          } 
+          catch (error) {
             console.error("Error fetching data:", error);
             alert("An error occurred while fetching data.");
           }
-          //TODO Check if user even exists
-          try {
-            const response = await axios.get("http://localhost:8080/shelf", {
-                withCredentials: true,
-              });
-            setWishlist(response.data.Wishlist);
-            setOfferlist(response.data.Offerlist);
-          } catch (error) {
-            console.error("Error fetching data:", error);
-            alert("An error occurred while fetching data.");
-          }
-          //TODO Get info about trades of the user we're looking at
           setReady(true);
         };
         fetchData(); // Call the function on component load
