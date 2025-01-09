@@ -118,16 +118,18 @@ func (app *app) getLogin(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (app *app) getShelf(w http.ResponseWriter, r *http.Request) {
+func (app *app) getUser(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
 
-	userNameCookie, err := getCookie(w, r, "login")
-	if err != nil {
-		return
-	}
+	// could be used to display differently for your user page
+	// userNameCookie, err := getCookie(w, r, "login")
+	// if err != nil {
+	// 	return
+	// }
+	// cookieUserName := userNameCookie.Value
 
-	userName := userNameCookie.Value
+	userName := r.PathValue("name")
 
 	user, err := database.GetUserByName(app.DB, userName)
 	if err != nil {
