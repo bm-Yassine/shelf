@@ -54,7 +54,7 @@ type KindTag struct {
 }
 
 func GetUsers(db *sql.DB) ([]User, error) {
-	var users []User
+	users := []User{}
 
 	rows, err := db.Query("SELECT * FROM User;")
 	if err != nil {
@@ -157,7 +157,7 @@ SELECT Item.ItemId
 	}
 	defer itemIdRows.Close()
 
-	var itemIds []int64
+	itemIds := []int64{}
 
 	for itemIdRows.Next() {
 		var id int64
@@ -201,7 +201,7 @@ SELECT KindTag.Name
        Item ON Item.ItemKindId = ItemKind.ItemKindId
  WHERE Item.ItemId = ?;`
 
-	var kindTags []KindTag
+	kindTags := []KindTag{}
 	kindTagNameRows, err := db.Query(kindTagQuery, itemId)
 	if err != nil {
 		return fmt.Errorf("error with query: %v", err)
@@ -254,7 +254,7 @@ SELECT Item.ItemId
        Item ON ItemKind.ItemKindId = Item.ItemKindId
  WHERE ItemKind.Name LIKE ?;`
 
-	var itemIds []int64
+	itemIds := []int64{}
 
 	itemIdRows, err := db.Query(itemIdQuery, name+"%")
 	if err != nil {
@@ -287,7 +287,7 @@ SELECT KindTagId
 	}
 	defer kindTagIdRows.Close()
 
-	var kindTagIds []int64
+	kindTagIds := []int64{}
 
 	for kindTagIdRows.Next() {
 		var kindTagId int64
@@ -320,7 +320,7 @@ SELECT Item.ItemId
 	}
 	defer itemIdRows.Close()
 
-	var itemIds []int64
+	itemIds := []int64{}
 
 	for itemIdRows.Next() {
 		var itemId int64
