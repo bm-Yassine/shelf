@@ -196,7 +196,6 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	itemName := r.FormValue("name")
-	fmt.Println(itemName)
 
 	items, err := database.GetItemsWithNameStartingWith(app.DB, itemName)
 	if err != nil {

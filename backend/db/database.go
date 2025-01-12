@@ -245,18 +245,28 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 	return items, nil
 }
 
+type ItemWithOwner struct {
+	Owner string
+	Item  Item
+}
+
 // Gets all items with names (taken from ItemKind) starting with `name`.
-func GetItemsWithNameStartingWith(db *sql.DB, name string) ([]Item, error) {
+func GetItemsWithNameStartingWith(db *sql.DB, name string) ([]ItemWithOwner, error) {
 	// NOTE: this function is probably unoptimized due to reuse of getItemsFromItemIds
 
 	itemIdQuery := `
-SELECT Item.ItemId
+SELECT Item.ItemId,
+       User.Name
   FROM ItemKind
        JOIN
        Item ON ItemKind.ItemKindId = Item.ItemKindId
- WHERE ItemKind.Name LIKE ?;`
+       JOIN
+       User ON User.UserId = Item.OwnerId
+ WHERE ItemKind.Name LIKE ?
+ ORDER BY User.Name;`
 
 	itemIds := []int64{}
+	userNames := []string{}
 
 	itemIdRows, err := db.Query(itemIdQuery, name+"%")
 	if err != nil {
@@ -266,14 +276,28 @@ SELECT Item.ItemId
 
 	for itemIdRows.Next() {
 		var itemId int64
+		var userName string
 
-		if err := itemIdRows.Scan(&itemId); err != nil {
+		if err := itemIdRows.Scan(&itemId, &userName); err != nil {
 			return nil, fmt.Errorf("error while scanning item ids: %v", err)
 		}
 		itemIds = append(itemIds, itemId)
+		userNames = append(userNames, userName)
 	}
 
-	return getItemsFromItemIds(db, itemIds)
+	items, err := getItemsFromItemIds(db, itemIds)
+	if err != nil {
+		return nil, err
+	}
+
+	itemsWithOwners := []ItemWithOwner{}
+
+	for i := range items {
+		itemWithOwner := ItemWithOwner{userNames[i], items[i]}
+		itemsWithOwners = append(itemsWithOwners, itemWithOwner)
+	}
+
+	return itemsWithOwners, nil
 }
 
 // Gets ids of all KindTags with names starting with `name`.
