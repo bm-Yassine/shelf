@@ -30,6 +30,7 @@ type User struct {
 //
 // This is not how items are stored in the database.
 type Item struct {
+	Id int64
 	// From ItemKind table
 	Name string
 	// From Tag table
@@ -228,6 +229,7 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 	items := make([]Item, len(itemIds))
 
 	for i, itemId := range itemIds {
+		items[i].Id = itemId
 		err := loadItemName(db, &items[i], itemId)
 		if err != nil {
 			return nil, err
