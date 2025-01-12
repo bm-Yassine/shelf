@@ -14,13 +14,11 @@ function Item(props : ItemProps)
         <div className= {WhiteBox}>
         <b style={{ fontSize: "1.5rem" }}>{props.name}</b>
         
-        {props.kindTags != null ?
-        (<ul>
+        <ul>
         {props.kindTags.map((a, index) => (
           <li key={index}>{a.Name}</li>
         ))}
-        </ul>):(<></>)
-        }
+        </ul>
         </div>
     )
 }
