@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	database "server/db"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -196,6 +197,7 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	itemName := r.FormValue("name")
+	itemName = strings.ReplaceAll(itemName, "%20", " ")
 
 	items, err := database.GetItemsWithNameStartingWith(app.DB, itemName)
 	if err != nil {
