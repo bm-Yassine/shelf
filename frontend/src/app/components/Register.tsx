@@ -13,7 +13,11 @@ function Register() {
     //Sends a register post request to the server.
     function registerPressed()
     {
-      if(password != repassword)
+      if((username == ""))
+      {
+        alert("No name was input");
+      }
+      else if(password != repassword)
       {
         alert("Passwords do not match!");
       }

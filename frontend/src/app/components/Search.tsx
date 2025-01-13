@@ -9,7 +9,7 @@ function Search() {
     //Checks if user is already logged in.
     const [ready,setReady] = useState(false)
     const [resultFound,setResultFound] = useState(true) //Change to false once searching is functional
-    const [result,setResult] = useState([{Name: "null", KindTags: [{Name: "Null"}]}])
+    const [result,setResult] = useState([{Owner: "null",Item: {Id: 1, Name: "Null", KindTags: [{Name: "Null"}]}}])
     //Runs on load
     useEffect(() => {
         const fetchData = async () => {
@@ -48,7 +48,7 @@ function Search() {
                         key={index}
                         data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                         >
-                        <Item name={a.Name} kindTags={a.KindTags} />
+                        <Item name={a.Item.Name} owner={a.Owner} kindTags={a.Item.KindTags} />
                         </div>
                     ))}
                 </GridLayout>

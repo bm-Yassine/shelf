@@ -9,8 +9,7 @@ function User() {
     //Checks if user is already logged in.
     const [un,setUn] = useState("null")
     const [ready,setReady] = useState(false)
-    const [userFound,setUserFound] = useState(true) //Change to false once user check is implemented
-
+    const [userFound,setUserFound] = useState(true)
     const [Wishlist,setWishlist] = useState([{Name: "null", KindTags: [{Name: "Null"}]}])
     const [Offerlist,setOfferlist] = useState([{Name: "null", KindTags: [{Name: "Null"}]}])
 
@@ -32,8 +31,15 @@ function User() {
             const response2 = await axios.get("http://localhost:8080/user/" + window.location.hash.substring(7) , {
               withCredentials: true,
             });
-            setWishlist(response2.data.Wishlist);
-            setOfferlist(response2.data.Offerlist);
+            if(JSON.stringify(response2.data).substring(0,7) == "no user")
+            {
+              setUserFound(false);
+            }
+            else
+            {
+              setWishlist(response2.data.Wishlist);
+              setOfferlist(response2.data.Offerlist);
+            }
 
             //TODO Get info about trades of the user we're looking at
           } 
@@ -64,7 +70,7 @@ function User() {
                       key={index}
                       data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                       >
-                      <Item name={a.Name} kindTags={a.KindTags} />
+                      <Item name={a.Name} owner="" kindTags={a.KindTags} />
                       </div>
                   ))}
                   </GridLayout>
@@ -76,7 +82,7 @@ function User() {
                       key={index}
                       data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                       >
-                      <Item name={a.Name} kindTags={a.KindTags} />
+                      <Item name={a.Name} owner="" kindTags={a.KindTags} />
                       </div>
                   ))}
                   </GridLayout>

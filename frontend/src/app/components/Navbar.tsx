@@ -25,7 +25,7 @@ function Navbar() {
             const fetchData = async () => {
                 if(window.location.hash.substring(0,8) == "#/search")
                 {
-                    setQuery(window.location.hash.substring(9));
+                    setQuery(window.location.hash.substring(9).replaceAll("%20"," "));
                 }
             };
             fetchData(); // Call the function on component load
@@ -35,12 +35,13 @@ function Navbar() {
     function SearchPressed()
     {
         var reload = window.location.hash.substring(0,8) == "#/search"
-        navigate("/search/" + query);
+        navigate("/search/" + query.replaceAll(" ","%20"));
         if(reload){navigate(0)}
     }
 
     function AccountPressed()
     {
+        var reload = window.location.hash.substring(0,6) == "#/user"
         axios
         .get("http://localhost:8080/auth",{
           withCredentials: true,
@@ -53,6 +54,7 @@ function Navbar() {
           else
           {
             navigate("/user/" + response.data.substring(22));
+            if(reload){navigate(0)}
           }
         })
         .catch((error) => {

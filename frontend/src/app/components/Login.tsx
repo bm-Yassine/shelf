@@ -15,6 +15,12 @@ function Login() {
     //Sends a login post request to the server.
     function loginPressed()
     {
+      if(username=="")
+      {
+        alert("No name was input");
+      }
+      else
+      {
         axios
       .post("http://localhost:8080/login", "login=" + username + "&password=" + password ,{
         withCredentials: true,
@@ -32,6 +38,7 @@ function Login() {
       .catch((error) => {
         console.error("Error fetching data:", error);
       });
+      }
     }
     return (
         <main>
