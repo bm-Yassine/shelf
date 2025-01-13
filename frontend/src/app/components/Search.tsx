@@ -40,7 +40,7 @@ function Search() {
         {
             return (
                 <main>
-                <b style={{ fontSize: "3rem" }}>Search results for: {window.location.hash.substring(9)}</b>
+                <b style={{ fontSize: "3rem" }}>Search results for: {window.location.hash.substring(9).replaceAll("%20"," ")}</b>
                 <h1>Items Found:</h1>
                 <GridLayout className="layout" cols={1} rowHeight={150} width={1200}>
                         {result.map((a, index) => (
