@@ -123,73 +123,39 @@ func (app *app) getUser(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
 
-	// could be used to display differently for your user page
-	// userNameCookie, err := getCookie(w, r, "login")
-	// if err != nil {
-	// 	return
-	// }
-	// cookieUserName := userNameCookie.Value
-
 	userName := r.PathValue("name")
 
 	user, err := database.GetUserByName(app.DB, userName)
 	if err != nil {
 		w.Write([]byte(fmt.Sprint(err)))
+		return
 	}
 
-	list := r.FormValue("list")
-
-	if list == "" /* get both lists */ {
-		type Shelf struct {
-			Wishlist  []database.Item
-			Offerlist []database.Item
-		}
-
-		wishlist, err := database.GetUserWishlist(app.DB, user.Id)
-		if err != nil {
-			w.Write([]byte(fmt.Sprint(err)))
-		}
-		offerlist, err := database.GetUserOfferlist(app.DB, user.Id)
-		if err != nil {
-			w.Write([]byte(fmt.Sprint(err)))
-		}
-
-		shelf := Shelf{
-			Wishlist:  wishlist,
-			Offerlist: offerlist,
-		}
-
-		shelfJson, err := json.Marshal(shelf)
-		if err != nil {
-			w.Write([]byte(fmt.Sprintln(err)))
-		}
-
-		w.Write(shelfJson)
-	} else if list == "wish" /* get wishlist */ {
-		wishlist, err := database.GetUserWishlist(app.DB, user.Id)
-		if err != nil {
-			w.Write([]byte(fmt.Sprint(err)))
-		}
-
-		wishlistJson, err := json.Marshal(wishlist)
-		if err != nil {
-			w.Write([]byte(fmt.Sprintln(err)))
-		}
-
-		w.Write(wishlistJson)
-	} else if list == "offer" /* get offerlist */ {
-		offerlist, err := database.GetUserOfferlist(app.DB, user.Id)
-		if err != nil {
-			w.Write([]byte(fmt.Sprint(err)))
-		}
-
-		offerlistJson, err := json.Marshal(offerlist)
-		if err != nil {
-			w.Write([]byte(fmt.Sprintln(err)))
-		}
-
-		w.Write(offerlistJson)
+	type Shelf struct {
+		Wishlist  []database.Item
+		Offerlist []database.Item
 	}
+
+	wishlist, err := database.GetUserWishlist(app.DB, user.Id)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+	}
+	offerlist, err := database.GetUserOfferlist(app.DB, user.Id)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+	}
+
+	shelf := Shelf{
+		Wishlist:  wishlist,
+		Offerlist: offerlist,
+	}
+
+	shelfJson, err := json.Marshal(shelf)
+	if err != nil {
+		w.Write([]byte(fmt.Sprintln(err)))
+	}
+
+	w.Write(shelfJson)
 }
 
 func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
