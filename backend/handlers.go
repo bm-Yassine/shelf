@@ -22,10 +22,9 @@ func getCookie(w http.ResponseWriter, r *http.Request, name string) (*http.Cooki
 	cookie, err := r.Cookie(name)
 	if err != nil {
 		if errors.Is(err, http.ErrNoCookie) {
-			w.Write([]byte("You are not logged in."))
+			w.Write([]byte("Cookie not found"))
 		} else {
-			//http.Error(w, "cookie not found", http.StatusBadRequest)
-			w.Write([]byte("server error"))
+			log.Println("Could not acquire cookie", err)
 		}
 		return nil, err
 	}
