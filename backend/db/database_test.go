@@ -202,7 +202,7 @@ func TestGetItemsWithNameStartingWith(t *testing.T) {
 
 	for i := range expectedItems {
 		expectedItem := expectedItems[i]
-		item := items[i]
+		item := items[i].Item
 		expectedKindTags := expectedItem.KindTags
 		kindTags := item.KindTags
 
@@ -276,6 +276,15 @@ func TestGetItemIdsWithKindTag(t *testing.T) {
 		}
 	}
 
+}
+
+func TestX(t *testing.T) {
+	db := openTestDB()
+
+	err := ChangeItemShelf(db, 1)
+	if err != nil {
+		t.Fatalf("%v", err)
+	}
 }
 
 // func TestDeleteItem(t *testing.T) {
