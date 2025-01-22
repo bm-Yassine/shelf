@@ -8,6 +8,9 @@ function Home() {
     //Checks if user is already logged in.
     const [un,setUn] = useState("null")
     const [ready,setReady] = useState(false)
+
+    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] dark:hover:bg-[var(--c-100)] text-sm sm:text-base  h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
+    
     useEffect(() => {
         const fetchData = async () => {
           try {
@@ -51,12 +54,12 @@ function Home() {
         <h1>{un}</h1>
         {un == "You are not logged in." ? 
         (<Link to="/login"
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44">
+            className= {WhiteBox}>
             Login
         </Link>) 
         :(<button 
           onClick={LogOut}
-          className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44">
+          className= {WhiteBox}>
           Log Out
         </button>)
         }
