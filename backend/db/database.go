@@ -360,6 +360,18 @@ SELECT Item.ItemId
 	return itemIds, nil
 }
 
+// Moves the item from the wishlist to the offerlist and vice versa.
+func ChangeItemShelf(db *sql.DB, itemId int64) error {
+	updateCommand := `
+UPDATE Item
+   SET Shelf = 1 - Shelf
+ WHERE ItemId = ?;`
+
+	_, err := db.Exec(updateCommand, itemId)
+
+	return err
+}
+
 // Adds a new user with the specified username and password.
 //
 // Returns the id of the newly added user if successful,
