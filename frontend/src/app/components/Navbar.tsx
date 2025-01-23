@@ -1,6 +1,7 @@
 import { Link , useNavigate} from "react-router-dom";
 import { useState, useEffect } from "react";
 import axios from "axios";
+import Cookies from "js-cookie";
 
 function Navbar() {
     const [isDark, setIsDark] = useState(false);
@@ -21,6 +22,15 @@ function Navbar() {
 
     //Runs on reload
     useEffect(() => {
+            if(Cookies.get("DarkMode") == "true")
+            {
+                setIsDark(true);
+            }
+            else
+            {
+                setIsDark(false);
+            }
+        
             const fetchData = async () => {
                 if(window.location.hash.substring(0,8) == "#/search")
                 {
@@ -48,6 +58,20 @@ function Navbar() {
         if(reload){navigate(0)}
     }
 
+    function DarkModeToggle()
+    {
+        if(isDark)
+        {
+            setIsDark(false);
+            Cookies.set("DarkMode","false");
+        }
+        else
+        {
+            setIsDark(true);
+            Cookies.set("DarkMode","true");
+        }
+    }
+
     function AccountPressed()
     {
         var reload = window.location.hash.substring(0,6) == "#/user"
@@ -56,8 +80,9 @@ function Navbar() {
           withCredentials: true,
         })
         .then((response) => {
-          if(response.data == "You are not logged in.")
+          if(response.data == "Cookie not found")
           {
+            alert("You need to log in first.");
             navigate("/login");
           }
           else
@@ -93,7 +118,7 @@ function Navbar() {
                 </span>
                 <div
                     className={navStyles.themeSwitch}
-                    onClick={() => setIsDark(!isDark)}
+                    onClick={DarkModeToggle}
                 >
                     <div className={navStyles.switchKnob} />
                 </div>

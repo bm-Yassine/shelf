@@ -87,7 +87,7 @@ function User() {
                   ))}
                   </GridLayout>
       
-                  {un == "You are not logged in." ? "You need to log in to trade." 
+                  {un == "Cookie not found" ? "You need to log in to trade." 
                   : un.substring(22) == window.location.hash.substring(7) ? "You cannot trade with yourself" 
                   : <button 
                   className={WhiteBox + 

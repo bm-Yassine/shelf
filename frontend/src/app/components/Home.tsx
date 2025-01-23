@@ -17,7 +17,14 @@ function Home() {
             const response = await axios.get("http://localhost:8080/auth", {
                 withCredentials: true,
               });
-            setUn(response.data); // Save the response data
+              if(response.data != "Cookie not found")
+              {
+              setUn(response.data); // Save the response data
+              }
+              else
+              {
+                setUn("You are not logged in.")
+              }
             setReady(true);
           } catch (error) {
             console.error("Error fetching data:", error);
