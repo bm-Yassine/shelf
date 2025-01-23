@@ -3,25 +3,30 @@
 @tailwind utilities;
 
 :root {
+  /* Default variables (light mode) */
   --background: #E2F1E7;
   --foreground: #171717;
-  --c-100:#243642;
-  --c-80:#374e60;
-  --c-60:#387478;
-  --c-30:#629584;
+  --c-100: #243642;
+  --c-80: #374e60;
+  --c-60: #387478;
+  --c-30: #629584;
+  --searchtext:#E2F1E7;
+  
 }
 
-
-/*
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #E2F1E7;
-    --foreground: #243642;
-  }
-}*/ 
+.darkmode {
+  --background: #374e60;
+  --foreground: #E2F1E7;
+  --c-100: #243642;
+  --c-80: #2d4758;
+  --c-60: #1e3440;
+  --c-30: #dee4e5;
+  --searchtext:#E2F1E7;
+}
 
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: Arial, Helvetica, sans-serif;
 }
+
