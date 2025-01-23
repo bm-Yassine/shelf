@@ -51,7 +51,7 @@ function Home() {
         </h1>
         <h1 
             style={{ fontSize: "5rem" }}>
-            <b>This is <i>barely</i> functional.</b>
+            <b>This is <i>beginning</i> to look functional.</b>
         </h1>
         <h1 
             style={{ fontSize: "2rem" }}>
