@@ -26,7 +26,7 @@ function User() {
             });
             setUn(response.data); // Save the response data
           
-            //TODO Check if user even exists
+         
             
             const response2 = await axios.get("http://localhost:8080/user/" + window.location.hash.substring(7) , {
               withCredentials: true,

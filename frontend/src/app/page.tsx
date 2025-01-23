@@ -13,7 +13,8 @@ import Login from "./components/Login";
 import Register from "./components/Register";
 import Navbar from "./components/Navbar";
 import User from "./components/User";
-import Search from "./components/Search"
+import Search from "./components/Search";
+import Shelf from "./components/Shelf";
 
 //This just defines which part of the page to load.
 function App() {
@@ -28,6 +29,7 @@ function App() {
                         <Route path="/register" element={<Register />} />
                         <Route path="/user/*" element={<User />} />
                         <Route path="/search/*" element={<Search />} />
+                        <Route path="/shelf" element={<Shelf />} />
                         <Route path="*" element={<Navigate to="/" />} />
                     </Routes>
                 </main>
