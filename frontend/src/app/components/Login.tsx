@@ -10,7 +10,7 @@ function Login() {
     const navigate = useNavigate();
 
     //Box look definition
-    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] dark:hover:bg-[var(--c-100)] text-sm sm:text-base"
+    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--inputhover)] text-sm sm:text-base"
     
     //Sends a login post request to the server.
     function loginPressed()
@@ -72,8 +72,7 @@ function Login() {
                 className="rounded-full border-2 border-solid border-foreground dark:border-foreground
                 transition-colors 
                 flex items-center justify-center 
-                hover:bg-[var(--c-30)]
-                dark:hover:bg-[var(--c-30)]
+                hover:bg-[var(--c-60)]
                 hover:border-[var(--c-80)]
                 text-sm sm:text-base
                 h-10 

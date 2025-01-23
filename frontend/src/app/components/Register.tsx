@@ -8,7 +8,7 @@ function Register() {
     const [repassword, setRePassword] = useState("");
     const navigate = useNavigate();
 
-    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] dark:hover:bg-[var(--c-100)] text-sm sm:text-base"
+    const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--inputhover)] text-sm sm:text-base"
     
     //Sends a register post request to the server.
     function registerPressed()
@@ -44,7 +44,7 @@ function Register() {
     }
 
     return (
-        <main><Link to="/login" >Back</Link>
+        <main><Link to="/login" className="text-foreground hover:text-[var(--c-60)]">Back</Link>
         <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
             <main className="flex flex-col gap-2 row-start-2 sm:items-center">
                 <h1 
