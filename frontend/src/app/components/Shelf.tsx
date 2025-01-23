@@ -52,16 +52,8 @@ function Shelf() {
             return (
                 <main>
                     <h1
-                        style={{ fontSize: "10rem" }}>
-                        <b>Shelf Page</b>
-                    </h1>
-                    <h1
-                        style={{ fontSize: "5rem" }}>
-                        <b>This is <i>barely</i> functional.</b>
-                    </h1>
-                    <h1
-                        style={{ fontSize: "2rem" }}>
-                        <i>Have fun!</i>
+                        style={{ fontSize: "4rem" }}>
+                        <b>Your shelf :D</b>
                     </h1>
 
                     <h1>WISHLIST:</h1>
@@ -95,7 +87,7 @@ function Shelf() {
             return (
                 <h1
                     style={{ fontSize: "10rem" }}>
-                    <b>You are not logged in</b>
+                    <b>You are not logged in - error</b>
                 </h1>
             
             )

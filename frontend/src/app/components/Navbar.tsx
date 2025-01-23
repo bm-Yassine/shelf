@@ -2,26 +2,28 @@ import { Link , useNavigate} from "react-router-dom";
 import { useState, useEffect } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
+import AccountBox from "./AccountBox";
 
 function Navbar() {
     const [isDark, setIsDark] = useState(false);
     const [query,setQuery] = useState("");
+    const [loggedIn, setLoggedIn] = useState(false);
 
-    const navigate = useNavigate();
-
+    const navigate = useNavigate(); 
     const navStyles = {
-        container: "fixed top-0 w-full h-[60px] bg-[var(--c-100)] shadow-md px-4 py-2 flex justify-between items-center z-50",
+        container: "fixed top-0 w-full h-[60px] bg-[var(--c-100)] shadow-md px-4 py-2 flex justify-between z-50",
         linkContainer: "flex items-center gap-4",
         link: "text-[var(--searchtext)] hover:text-background transition-colors",
         themeContainer: "flex items-center gap-2",
         themeText: "text-[var(--searchtext)] text-sm",
         themeSwitch: "w-12 h-6 rounded-full bg-[var(--c-30)] relative cursor-pointer transition-colors",
         switchKnob: `w-5 h-5 rounded-full bg-background absolute top-0.5 ${isDark ? 'right-0.5' : 'left-0.5'} transition-all shadow-md`,
-        searchBar: "rounded-full h-[40px] bg-[var(--c-80)] pl-[15px] border-none text-[var(--searchtext)] text-sm w-96",
+        searchBar: "rounded-full h-[40px] bg-[var(--c-80)] pl-[15px] flex-center border-none text-[var(--searchtext)] text-sm w-96",
     };
 
     //Runs on reload
     useEffect(() => {
+            setInterval(()=>RecheckLogin(), 100)
             if(Cookies.get("DarkMode") == "true")
             {
                 setIsDark(true);
@@ -96,6 +98,49 @@ function Navbar() {
         });
     }
 
+    function ShelfPressed()
+    {
+        axios
+        .get("http://localhost:8080/auth",{
+          withCredentials: true,
+        })
+        .then((response) => {
+          if(response.data == "Cookie not found")
+          {
+            alert("You need to log in first.");
+            navigate("/login");
+          }
+          else
+          {
+            navigate("/shelf");
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching data:", error);
+        });
+    }
+
+    function RecheckLogin()
+    {
+        axios
+        .get("http://localhost:8080/auth",{
+          withCredentials: true,
+        })
+        .then((response) => {
+          if(response.data == "Cookie not found")
+          {
+            setLoggedIn(false)
+          }
+          else
+          {
+            setLoggedIn(true)
+          }
+        })
+        .catch((error) => {
+          console.error("Error fetching data:", error);
+        });
+    }
+
     return (
         <nav className={navStyles.container}>
             <div className={navStyles.linkContainer}>
@@ -103,6 +148,7 @@ function Navbar() {
                     Home
                 </Link>
             </div>
+            
             <div className={navStyles.linkContainer}>
                 <input className = {navStyles.searchBar} 
                 placeholder="Search for item/user"
@@ -122,19 +168,13 @@ function Navbar() {
                 >
                     <div className={navStyles.switchKnob} />
                 </div>
-                <Link to="/login" className={navStyles.link}>
-                    Login
-                </Link>
-                <button onClick = {AccountPressed} className={navStyles.link}>
-                    Account
-                </button>
-                <Link to="/shelf" className={navStyles.link}>
-                    Shelf
-                </Link>
-            </div>
-
-
-            
+                <div className={navStyles.linkContainer}>
+                    {!loggedIn ? 
+                    <Link to="/login" className={navStyles.link}>
+                        Log In
+                    </Link> : <AccountBox></AccountBox>}
+                </div>
+            </div> 
         </nav>
     );
 }
