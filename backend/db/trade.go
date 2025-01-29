@@ -2,6 +2,7 @@ package database
 
 import (
 	"database/sql"
+	"fmt"
 )
 
 type Trade struct {
@@ -11,6 +12,13 @@ type Trade struct {
 	User2Items    []Item
 	User1Accepted bool
 	User2Accepted bool
+}
+
+type TradeHistory struct {
+	TradeId         int64  `json:"trade_id"`
+	Counterparty    string `json:"counterparty"`
+	AcceptedByUser  bool   `json:"accepted_by_user"`
+	AcceptedByOther bool   `json:"accepted_by_other"`
 }
 
 // Adds a new trade into the database.
@@ -107,4 +115,146 @@ SELECT TradeId
 	}
 
 	return tradeId.Valid, nil
+}
+
+func AcceptTrade(db *sql.DB, tradeId int64, userId int64) error {
+	// Update the relevant "accepted" column based on user
+	acceptTradeCommand := `
+        UPDATE Trade
+        SET User1Accepted = CASE WHEN User1Id = ? THEN 1 ELSE User1Accepted END,
+            User2Accepted = CASE WHEN User2Id = ? THEN 1 ELSE User2Accepted END
+        WHERE TradeId = ?;
+    `
+	_, err := db.Exec(acceptTradeCommand, userId, userId, tradeId)
+	if err != nil {
+		return err
+	}
+
+	// Check if the trade is completed
+	var isCompleted bool
+	checkCompletionCommand := `
+        SELECT (User1Accepted AND User2Accepted) AS IsCompleted
+        FROM Trade
+        WHERE TradeId = ?;
+    `
+	row := db.QueryRow(checkCompletionCommand, tradeId)
+	if err := row.Scan(&isCompleted); err != nil {
+		return err
+	}
+
+	if isCompleted {
+		// Logic for completing the trade (e.g., transferring item ownership)
+		// Add completion logic here
+	}
+
+	return nil
+}
+
+func AddOfferItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) error {
+	// Check if the item belongs to the user and is not already in a trade
+	validateItemCommand := `
+        SELECT OwnerId, TradeId
+        FROM Item
+        WHERE ItemId = ?;
+    `
+
+	var currentOwnerId, currentTradeId int64
+	row := db.QueryRow(validateItemCommand, itemId)
+	if err := row.Scan(&currentOwnerId, &currentTradeId); err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("item does not exist")
+		}
+		return err
+	}
+
+	if currentOwnerId != ownerId {
+		return fmt.Errorf("item does not belong to the user")
+	}
+
+	// Add the item to the trade
+	addItemCommand := `
+        UPDATE Item
+        SET TradeId = ?
+        WHERE ItemId = ?;
+    `
+
+	_, err := db.Exec(addItemCommand, tradeId, itemId)
+	if err != nil {
+		return fmt.Errorf("failed to add item to trade: %v", err)
+	}
+
+	return nil
+}
+
+func CreateItemInShelf(db *sql.DB, ownerId int64, itemKindId int64, shelf int) error {
+	insertItemCommand := `
+        INSERT INTO Item (ItemKindId, OwnerId, Shelf)
+        VALUES (?, ?, ?);
+    `
+	_, err := db.Exec(insertItemCommand, itemKindId, ownerId, shelf)
+	if err != nil {
+		return fmt.Errorf("failed to create item in shelf: %v", err)
+	}
+	return nil
+}
+
+func RemoveItemFromShelf(db *sql.DB, itemId int64, ownerId int64) error {
+	deleteItemCommand := `
+        DELETE FROM Item
+        WHERE ItemId = ? AND OwnerId = ?;
+    `
+	_, err := db.Exec(deleteItemCommand, itemId, ownerId)
+	if err != nil {
+		return fmt.Errorf("failed to remove item from shelf: %v", err)
+	}
+	return nil
+}
+
+func GetUserTradeHistory(db *sql.DB, userId int64) ([]TradeHistory, error) {
+	query := `
+        SELECT 
+            TradeId,
+            CASE 
+                WHEN User1Id = ? THEN User2Id 
+                ELSE User1Id 
+            END AS CounterpartyId,
+            User1Accepted,
+            User2Accepted,
+            CASE 
+                WHEN User1Id = ? THEN User1Accepted 
+                ELSE User2Accepted 
+            END AS AcceptedByUser,
+            CASE 
+                WHEN User1Id = ? THEN User2Accepted 
+                ELSE User1Accepted 
+            END AS AcceptedByOther
+        FROM Trade
+        WHERE User1Id = ? OR User2Id = ?;
+    `
+
+	rows, err := db.Query(query, userId, userId, userId, userId, userId)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch trade history: %v", err)
+	}
+	defer rows.Close()
+
+	var history []TradeHistory
+	for rows.Next() {
+		var trade TradeHistory
+		var counterpartyId int64
+		if err := rows.Scan(&trade.TradeId, &counterpartyId, &trade.AcceptedByUser, &trade.AcceptedByOther); err != nil {
+			return nil, err
+		}
+
+		// Fetch counterparty name
+		counterpartyQuery := `SELECT Name FROM User WHERE UserId = ?;`
+		row := db.QueryRow(counterpartyQuery, counterpartyId)
+		if err := row.Scan(&trade.Counterparty); err != nil {
+			trade.Counterparty = "Unknown" // Fallback if name retrieval fails
+		}
+
+		history = append(history, trade)
+	}
+
+	return history, nil
 }

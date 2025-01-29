@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	database "server/db"
+	"strconv"
 	"strings"
 	"time"
 
@@ -175,4 +176,149 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Write(itemsJson)
+}
+
+func (app *app) acceptTradeHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var payload struct {
+		TradeId int64 `json:"trade_id"`
+		UserId  int64 `json:"user_id"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	err := database.AcceptTrade(app.DB, payload.TradeId, payload.UserId)
+	if err != nil {
+		http.Error(w, "Failed to accept trade: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Trade accepted"))
+}
+
+func (app *app) addItemToTradeHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var payload struct {
+		TradeId int64 `json:"trade_id"`
+		ItemId  int64 `json:"item_id"`
+		UserId  int64 `json:"user_id"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	err := database.AddOfferItemToTrade(app.DB, payload.TradeId, payload.ItemId, payload.UserId)
+	if err != nil {
+		http.Error(w, "Failed to add item to trade: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Item added to trade"))
+}
+
+func (app *app) createItemHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var payload struct {
+		OwnerId    int64 `json:"owner_id"`
+		ItemKindId int64 `json:"item_kind_id"`
+		Shelf      int   `json:"shelf"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	err := database.CreateItemInShelf(app.DB, payload.OwnerId, payload.ItemKindId, payload.Shelf)
+	if err != nil {
+		http.Error(w, "Failed to create item: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Item created successfully"))
+}
+
+func (app *app) removeItemHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	if r.Method != http.MethodPost {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var payload struct {
+		ItemId  int64 `json:"item_id"`
+		OwnerId int64 `json:"owner_id"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	err := database.RemoveItemFromShelf(app.DB, payload.ItemId, payload.OwnerId)
+	if err != nil {
+		http.Error(w, "Failed to remove item: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Item removed successfully"))
+}
+
+func (app *app) getTradeHistoryHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	if r.Method != http.MethodGet {
+		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
+		return
+	}
+
+	userIdStr := r.URL.Query().Get("user_id")
+	if userIdStr == "" {
+		http.Error(w, "Missing user_id parameter", http.StatusBadRequest)
+		return
+	}
+
+	userId, err := strconv.ParseInt(userIdStr, 10, 64)
+	if err != nil {
+		http.Error(w, "Invalid user_id parameter", http.StatusBadRequest)
+		return
+	}
+
+	trades, err := database.GetUserTradeHistory(app.DB, userId)
+	if err != nil {
+		http.Error(w, "Failed to fetch trade history: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	response, err := json.Marshal(trades)
+	if err != nil {
+		http.Error(w, "Failed to serialize trade history", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
 }
