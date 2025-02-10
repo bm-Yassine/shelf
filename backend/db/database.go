@@ -405,24 +405,11 @@ func GetUserHash(db *sql.DB, userName string) (string, error) {
 	return passwordHash, nil
 }
 
-// WARN: This deletes ALL items with the given name owned by the user with the given username.
-// This is due to frontend not having enough information about the item.
-// Best way to solve this would be to send the ItemId to the frontend.
-func DeleteItem(db *sql.DB, itemName string, userName string) error {
-	itemDeleteCommand := `
-DELETE FROM Item
-      WHERE ItemId IN (
-    SELECT Item.ItemId
-      FROM Item
-           JOIN
-           ItemKind ON ItemKind.ItemKindId = Item.ItemKindId
-           JOIN
-           User ON User.UserId = Item.OwnerId
-     WHERE ItemKind.Name = ? AND 
-           User.Name = ?
-);`
+// Deletes the item with the specied id.
+func DeleteItem(db *sql.DB, itemId int64) error {
+	itemDeleteCommand := `DELETE FROM Item WHERE ItemId = ?;`
 
-	_, err := db.Exec(itemDeleteCommand, itemName, userName)
+	_, err := db.Exec(itemDeleteCommand, itemId)
 	if err != nil {
 		return fmt.Errorf("error while deleting: %v", err)
 	}
