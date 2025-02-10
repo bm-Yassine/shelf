@@ -30,6 +30,7 @@ type Item struct {
 
 // Tag for ItemKind.
 type KindTag struct {
+	Id   int64
 	Name string
 }
 
@@ -172,7 +173,7 @@ SELECT ItemKind.Name
 
 func loadItemKindTags(db *sql.DB, item *Item, itemId int64) error {
 	kindTagQuery := `
-SELECT KindTag.Name
+SELECT KindTag.KindTagId, KindTag.Name
   FROM KindTag
        JOIN
        ItemKindTagRel ON ItemKindTagRel.KindTagId = KindTag.KindTagId
@@ -190,11 +191,13 @@ SELECT KindTag.Name
 	defer kindTagNameRows.Close()
 
 	for kindTagNameRows.Next() {
+		var kindTagId int64
 		var kindTagName string
-		if err := kindTagNameRows.Scan(&kindTagName); err != nil {
+		if err := kindTagNameRows.Scan(&kindTagId, &kindTagName); err != nil {
 			return fmt.Errorf("error while scanning kind tags: %v", err)
 		}
 		kindTag := KindTag{
+			Id:   kindTagId,
 			Name: kindTagName,
 		}
 		kindTags = append(kindTags, kindTag)
