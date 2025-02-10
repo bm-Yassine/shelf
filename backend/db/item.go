@@ -11,7 +11,8 @@ import (
 type Item struct {
 	Id int64
 	// From ItemKind table
-	Name string
+	KindId int64
+	Name   string
 	// From Tag table
 	// Tags []Tag
 	// From KindTag table
@@ -35,8 +36,9 @@ type KindTag struct {
 }
 
 type ItemWithOwner struct {
-	Owner string
-	Item  Item
+	OwnerId int64
+	Owner   string
+	Item    Item
 }
 
 // Gets all items with names (taken from ItemKind) starting with `name`.
@@ -45,6 +47,7 @@ func GetItemsWithNameStartingWith(db *sql.DB, name string) ([]ItemWithOwner, err
 
 	itemIdQuery := `
 SELECT Item.ItemId,
+       User.UserId,
        User.Name
   FROM ItemKind
        JOIN
@@ -55,6 +58,7 @@ SELECT Item.ItemId,
  ORDER BY User.Name;`
 
 	itemIds := []int64{}
+	userIds := []int64{}
 	userNames := []string{}
 
 	itemIdRows, err := db.Query(itemIdQuery, name+"%")
@@ -65,12 +69,14 @@ SELECT Item.ItemId,
 
 	for itemIdRows.Next() {
 		var itemId int64
+		var userId int64
 		var userName string
 
-		if err := itemIdRows.Scan(&itemId, &userName); err != nil {
+		if err := itemIdRows.Scan(&itemId, &userId, &userName); err != nil {
 			return nil, fmt.Errorf("error while scanning item ids: %v", err)
 		}
 		itemIds = append(itemIds, itemId)
+		userIds = append(userIds, userId)
 		userNames = append(userNames, userName)
 	}
 
@@ -82,7 +88,7 @@ SELECT Item.ItemId,
 	itemsWithOwners := []ItemWithOwner{}
 
 	for i := range items {
-		itemWithOwner := ItemWithOwner{userNames[i], items[i]}
+		itemWithOwner := ItemWithOwner{userIds[i], userNames[i], items[i]}
 		itemsWithOwners = append(itemsWithOwners, itemWithOwner)
 	}
 
@@ -152,20 +158,23 @@ SELECT Item.ItemId
 	return itemIds, nil
 }
 
-func loadItemName(db *sql.DB, item *Item, itemId int64) error {
+func loadItemNameAndKindId(db *sql.DB, item *Item, itemId int64) error {
 	nameQuery := `
-SELECT ItemKind.Name
+SELECT ItemKind.ItemKindId,
+       ItemKind.Name
   FROM ItemKind
        JOIN
        Item ON Item.ItemKindId = ItemKind.ItemKindId
  WHERE Item.ItemId = ?;`
 
+	var itemKindId int64
 	var itemName string
 	itemNameRow := db.QueryRow(nameQuery, itemId)
-	if err := itemNameRow.Scan(&itemName); err != nil {
+	if err := itemNameRow.Scan(&itemKindId, &itemName); err != nil {
 		return fmt.Errorf("error while scanning item names: %v", err)
 	}
 
+	item.KindId = itemKindId
 	item.Name = itemName
 
 	return nil
@@ -213,7 +222,7 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 
 	for i, itemId := range itemIds {
 		items[i].Id = itemId
-		err := loadItemName(db, &items[i], itemId)
+		err := loadItemNameAndKindId(db, &items[i], itemId)
 		if err != nil {
 			return nil, err
 		}
