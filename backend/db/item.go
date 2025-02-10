@@ -9,15 +9,12 @@ import (
 //
 // This is not how items are stored in the database.
 type Item struct {
-	Id    int64
-	Shelf Shelf
-	// From ItemKind table
-	KindId int64
-	Name   string
-	// From Tag table
-	// Tags []Tag
-	// From KindTag table
-	KindTags []KindTag
+	Id       int64
+	KindId   int64
+	OwnerId  int64
+	Shelf    Shelf
+	Name     string    // From ItemKind table
+	KindTags []KindTag // From KindTag table
 }
 
 // A template for an item.
@@ -36,14 +33,8 @@ type KindTag struct {
 	Name string
 }
 
-type ItemWithOwner struct {
-	OwnerId int64
-	Owner   string
-	Item    Item
-}
-
 // Gets all items with names (taken from ItemKind) starting with `name`.
-func GetItemsWithNameStartingWith(db *sql.DB, name string) ([]ItemWithOwner, error) {
+func GetItemsWithNameStartingWith(db *sql.DB, name string) ([]Item, error) {
 	// NOTE: this function is probably unoptimized due to reuse of getItemsFromItemIds
 
 	itemIdQuery := `
@@ -81,19 +72,7 @@ SELECT Item.ItemId,
 		userNames = append(userNames, userName)
 	}
 
-	items, err := getItemsFromItemIds(db, itemIds)
-	if err != nil {
-		return nil, err
-	}
-
-	itemsWithOwners := []ItemWithOwner{}
-
-	for i := range items {
-		itemWithOwner := ItemWithOwner{userIds[i], userNames[i], items[i]}
-		itemsWithOwners = append(itemsWithOwners, itemWithOwner)
-	}
-
-	return itemsWithOwners, nil
+	return getItemsFromItemIds(db, itemIds)
 }
 
 // Gets the ids of a user's items on the specifed shelf.
@@ -159,11 +138,12 @@ SELECT Item.ItemId
 	return itemIds, nil
 }
 
-// Sets the Shelf, KindId and Name fields of the passed item.
+// Sets the Shelf, KindId, OwnerId and Name fields of the passed item.
 func loadItemFields(db *sql.DB, item *Item, itemId int64) error {
 	nameQuery := `
 SELECT Item.Shelf,
-       ItemKind.ItemKindId,
+       Item.ItemKindId,
+       Item.OwnerId,
        ItemKind.Name
   FROM ItemKind
        JOIN
@@ -172,14 +152,16 @@ SELECT Item.Shelf,
 
 	var itemShelf Shelf
 	var itemKindId int64
+	var ownerId int64
 	var itemName string
 	itemNameRow := db.QueryRow(nameQuery, itemId)
-	if err := itemNameRow.Scan(&itemShelf, &itemKindId, &itemName); err != nil {
+	if err := itemNameRow.Scan(&itemShelf, &itemKindId, &ownerId, &itemName); err != nil {
 		return fmt.Errorf("error while scanning item names: %v", err)
 	}
 
 	item.Shelf = itemShelf
 	item.KindId = itemKindId
+	item.OwnerId = ownerId
 	item.Name = itemName
 
 	return nil
