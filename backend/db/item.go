@@ -9,7 +9,8 @@ import (
 //
 // This is not how items are stored in the database.
 type Item struct {
-	Id int64
+	Id    int64
+	Shelf Shelf
 	// From ItemKind table
 	KindId int64
 	Name   string
@@ -158,28 +159,33 @@ SELECT Item.ItemId
 	return itemIds, nil
 }
 
-func loadItemNameAndKindId(db *sql.DB, item *Item, itemId int64) error {
+// Sets the Shelf, KindId and Name fields of the passed item.
+func loadItemFields(db *sql.DB, item *Item, itemId int64) error {
 	nameQuery := `
-SELECT ItemKind.ItemKindId,
+SELECT Item.Shelf,
+       ItemKind.ItemKindId,
        ItemKind.Name
   FROM ItemKind
        JOIN
        Item ON Item.ItemKindId = ItemKind.ItemKindId
  WHERE Item.ItemId = ?;`
 
+	var itemShelf Shelf
 	var itemKindId int64
 	var itemName string
 	itemNameRow := db.QueryRow(nameQuery, itemId)
-	if err := itemNameRow.Scan(&itemKindId, &itemName); err != nil {
+	if err := itemNameRow.Scan(&itemShelf, &itemKindId, &itemName); err != nil {
 		return fmt.Errorf("error while scanning item names: %v", err)
 	}
 
+	item.Shelf = itemShelf
 	item.KindId = itemKindId
 	item.Name = itemName
 
 	return nil
 }
 
+// Sets the KindTags field of the passed item.
 func loadItemKindTags(db *sql.DB, item *Item, itemId int64) error {
 	kindTagQuery := `
 SELECT KindTag.KindTagId, KindTag.Name
@@ -222,7 +228,7 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 
 	for i, itemId := range itemIds {
 		items[i].Id = itemId
-		err := loadItemNameAndKindId(db, &items[i], itemId)
+		err := loadItemFields(db, &items[i], itemId)
 		if err != nil {
 			return nil, err
 		}
