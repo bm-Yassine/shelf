@@ -57,7 +57,7 @@ type KindTag struct {
 func GetUsers(db *sql.DB) ([]User, error) {
 	users := []User{}
 
-	rows, err := db.Query("SELECT * FROM User;")
+	rows, err := db.Query(`SELECT * FROM User;`)
 	if err != nil {
 		return nil, fmt.Errorf("error with query: %v", err)
 	}
@@ -84,7 +84,7 @@ func GetUsers(db *sql.DB) ([]User, error) {
 func GetUserByName(db *sql.DB, userName string) (User, error) {
 	var user User
 
-	row := db.QueryRow("SELECT * FROM User WHERE Name = ?", userName)
+	row := db.QueryRow(`SELECT * FROM User WHERE Name = ?`, userName)
 	if err := row.Scan(&user.Id, &user.Name, &user.Password); err != nil {
 		if err == sql.ErrNoRows {
 			return user, fmt.Errorf("no user with username: '%v'", userName)
@@ -101,7 +101,7 @@ func GetUserByName(db *sql.DB, userName string) (User, error) {
 func GetUserByNameAndPassword(db *sql.DB, userName string, password string) (User, error) {
 	var user User
 
-	row := db.QueryRow("SELECT * FROM User WHERE Name = ? AND Password = ?", userName, password)
+	row := db.QueryRow(`SELECT * FROM User WHERE Name = ? AND Password = ?`, userName, password)
 	if err := row.Scan(&user.Id, &user.Name, &user.Password); err != nil {
 		if err == sql.ErrNoRows {
 			return user, fmt.Errorf("no user with username: '%v' and password: '%v'", userName, password)
@@ -365,7 +365,7 @@ SELECT Item.ItemId
 // Returns the id of the newly added user if successful,
 // or an error when there already is a user with the given username in the database.
 func AddUser(db *sql.DB, userName string, password string) (int64, error) {
-	result, err := db.Exec("INSERT INTO User (Name, Password) VALUES (?, ?)", userName, password)
+	result, err := db.Exec(`INSERT INTO User (Name, Password) VALUES (?, ?)`, userName, password)
 	if err != nil {
 		return 0, fmt.Errorf("error while inserting: %v", err)
 	}
@@ -380,7 +380,7 @@ func AddUser(db *sql.DB, userName string, password string) (int64, error) {
 
 func GetUserHash(db *sql.DB, userName string) (string, error) {
 	var passwordHash string
-	query := "SELECT Password FROM User WHERE Name = ?"
+	query := `SELECT Password FROM User WHERE Name = ?`
 
 	row := db.QueryRow(query, userName)
 	if err := row.Scan(&passwordHash); err != nil {
