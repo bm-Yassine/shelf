@@ -9,12 +9,13 @@ import (
 //
 // This is not how items are stored in the database.
 type Item struct {
-	Id       int64
-	KindId   int64
-	OwnerId  int64
-	Shelf    Shelf
-	Name     string    // From ItemKind table
-	KindTags []KindTag // From KindTag table
+	Id        int64
+	KindId    int64
+	OwnerId   int64
+	Shelf     Shelf
+	Name      string // From ItemKind table
+	OwnerName string
+	KindTags  []KindTag // From KindTag table
 }
 
 // A template for an item.
@@ -138,24 +139,28 @@ SELECT Item.ItemId
 	return itemIds, nil
 }
 
-// Sets the Shelf, KindId, OwnerId and Name fields of the passed item.
+// Sets the Shelf, KindId, OwnerId, Name, OwnerName fields of the passed item.
 func loadItemFields(db *sql.DB, item *Item, itemId int64) error {
 	nameQuery := `
 SELECT Item.Shelf,
        Item.ItemKindId,
        Item.OwnerId,
-       ItemKind.Name
+       ItemKind.Name,
+       User.Name
   FROM ItemKind
        JOIN
        Item ON Item.ItemKindId = ItemKind.ItemKindId
+       JOIN
+       User ON User.UserId = Item.OwnerId
  WHERE Item.ItemId = ?;`
 
 	var itemShelf Shelf
 	var itemKindId int64
 	var ownerId int64
 	var itemName string
+	var ownerName string
 	itemNameRow := db.QueryRow(nameQuery, itemId)
-	if err := itemNameRow.Scan(&itemShelf, &itemKindId, &ownerId, &itemName); err != nil {
+	if err := itemNameRow.Scan(&itemShelf, &itemKindId, &ownerId, &itemName, &ownerName); err != nil {
 		return fmt.Errorf("error while scanning item names: %v", err)
 	}
 
@@ -163,6 +168,7 @@ SELECT Item.Shelf,
 	item.KindId = itemKindId
 	item.OwnerId = ownerId
 	item.Name = itemName
+	item.OwnerName = ownerName
 
 	return nil
 }
