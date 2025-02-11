@@ -178,6 +178,303 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 	w.Write(itemsJson)
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 func (app *app) acceptTradeHandler(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
@@ -255,86 +552,6 @@ func (app *app) addItemToTradeHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Item added to trade"))
 }
 
-func (app *app) createItemHandler(w http.ResponseWriter, r *http.Request) {
-	prepareResponse(w)
-	if r.Method != http.MethodPost {
-		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
-		return
-	}
-	ownerId, err := strconv.ParseInt(r.FormValue("ownerId"), 10, 64)
-	if err != nil {return}
-	itemKindId, err := strconv.ParseInt(r.FormValue("itemKindId"), 10, 64)
-	if err != nil {return}
-	shelf, err := strconv.Atoi(r.FormValue("shelf"))
-	if err != nil {return}
-
-	cookieLogin, err := getCookie(w, r, "login")
-	if err != nil {
-		return
-	}
-
-	cookiePassword, err := getCookie(w, r, "password")
-	if err != nil {
-		return
-	}
-
-	user, err := database.GetUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
-	if err != nil {
-		w.Write([]byte("no cookie for you"))
-		return
-	}
-	if user.Id != ownerId {
-		w.Write([]byte("You are not logged in as this user."));
-		return
-	}
-
-	err = database.CreateItemInShelf(app.DB, ownerId, itemKindId, shelf)
-	if err != nil {
-		w.Write([]byte("Failed to create item: "+err.Error()))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Item created successfully"))
-}
-
-func (app *app) removeItemHandler(w http.ResponseWriter, r *http.Request) {
-	prepareResponse(w)
-
-	ownerId, err := strconv.ParseInt(r.FormValue("ownerId"), 10, 64)
-	if err != nil {return}
-	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
-	if err != nil {return}
-
-	cookieLogin, err := getCookie(w, r, "login")
-	if err != nil {
-		return
-	}
-
-	cookiePassword, err := getCookie(w, r, "password")
-	if err != nil {
-		return
-	}
-
-	user, err := database.GetUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
-	if err != nil {
-		w.Write([]byte("no cookie for you"))
-		return
-	}
-	if user.Id != ownerId {
-		w.Write([]byte("You are not logged in as this user."));
-		return
-	}
-
-	err = database.RemoveItemFromShelf(app.DB, itemId, ownerId)
-	if err != nil {
-		w.Write([]byte("Failed to remove item: "+err.Error()))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Item removed successfully"))
-}
 
 func (app *app) getTradeHistoryHandler(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
