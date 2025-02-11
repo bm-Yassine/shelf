@@ -245,7 +245,6 @@ func GetUserTradeHistory(db *sql.DB, userId int64) ([]TradeHistory, error) {
 		if err := rows.Scan(&trade.TradeId, &counterpartyId, &trade.AcceptedByUser, &trade.AcceptedByOther); err != nil {
 			return nil, err
 		}
-
 		// Fetch counterparty name
 		counterpartyQuery := `SELECT Name FROM User WHERE UserId = ?;`
 		row := db.QueryRow(counterpartyQuery, counterpartyId)

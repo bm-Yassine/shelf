@@ -15,6 +15,7 @@ import Navbar from "./components/Navbar";
 import User from "./components/User";
 import Search from "./components/Search";
 import Shelf from "./components/Shelf";
+import Tests from "./components/Tests";
 
 //This just defines which part of the page to load.
 function App() {
@@ -30,6 +31,7 @@ function App() {
                         <Route path="/user/*" element={<User />} />
                         <Route path="/search/*" element={<Search />} />
                         <Route path="/shelf" element={<Shelf />} />
+                        <Route path="/test" element={<Tests />} />
                         <Route path="*" element={<Navigate to="/" />} />
                     </Routes>
                 </main>

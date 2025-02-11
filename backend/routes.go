@@ -17,7 +17,7 @@ func (app *app) routes() http.Handler {
 	router.HandleFunc("POST /addItemToTrade", app.addItemToTradeHandler)
 	router.HandleFunc("POST /createItem", app.createItemHandler)
 	router.HandleFunc("POST /removeItem", app.removeItemHandler)
-	router.HandleFunc("GET /getTradeHistory", app.getTradeHistoryHandler)
+	router.HandleFunc("GET /getTradeHistory/{name}", app.getTradeHistoryHandler)
 
 	return router
 }

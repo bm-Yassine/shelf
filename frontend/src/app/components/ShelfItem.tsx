@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 interface ItemProps {
+    id: number;
     name: string;
     owner: string;
     kindTags: { Name: string }[];
@@ -29,6 +30,7 @@ function ShelfItem(props: ItemProps) {
 }
 
 ShelfItem.defaultProps = {
+    id: -1,
     name: "",
     owner: "",
     kindTags: [],

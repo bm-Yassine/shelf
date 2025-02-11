@@ -12,8 +12,8 @@ function Shelf() {
     const [ready, setReady] = useState(false)
     const [loggedin, setLoggedin] = useState(false)
 
-    const [Wishlist, setWishlist] = useState([{ Name: "null", KindTags: [{ Name: "Null" }] }])
-    const [Offerlist, setOfferlist] = useState([{ Name: "null", KindTags: [{ Name: "Null" }] }])
+    const [Wishlist, setWishlist] = useState([{Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
+    const [Offerlist, setOfferlist] = useState([{ Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
 
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] text-sm sm:text-base  h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
 
@@ -63,7 +63,7 @@ function Shelf() {
                                 key={index}
                                 data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                             >
-                                <ShelfItem name={a.Name} owner="" kindTags={a.KindTags} />
+                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} />
                             </div>
                         ))}
                     </GridLayout>
@@ -75,7 +75,7 @@ function Shelf() {
                                 key={index}
                                 data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                             >
-                                <ShelfItem name={a.Name} owner="" kindTags={a.KindTags} />
+                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} />
                             </div>
                         ))}
                     </GridLayout>

@@ -7,9 +7,9 @@ import (
 	"log"
 	"net/http"
 	database "server/db"
-	"strconv"
 	"strings"
 	"time"
+	"strconv"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -180,24 +180,33 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 
 func (app *app) acceptTradeHandler(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
-	if r.Method != http.MethodPost {
-		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
-		return
-	}
+	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	if err != nil {return}
+	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	if err != nil {return}
 
-	var payload struct {
-		TradeId int64 `json:"trade_id"`
-		UserId  int64 `json:"user_id"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
-
-	err := database.AcceptTrade(app.DB, payload.TradeId, payload.UserId)
+	cookieLogin, err := getCookie(w, r, "login")
 	if err != nil {
-		http.Error(w, "Failed to accept trade: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	cookiePassword, err := getCookie(w, r, "password")
+	if err != nil {
+		return
+	}
+
+	user, err := database.GetUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
+	if err != nil {
+		w.Write([]byte("no cookie for you"))
+		return
+	}
+	if user.Id != userId {
+		w.Write([]byte("You are not logged in as this user."));
+		return
+	}
+	err = database.AcceptTrade(app.DB, tradeId, user.Id)
+	if err != nil {
+		w.Write([]byte("Failed to accept trade: "+err.Error()))
 		return
 	}
 
@@ -207,25 +216,38 @@ func (app *app) acceptTradeHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *app) addItemToTradeHandler(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
-	if r.Method != http.MethodPost {
-		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
-		return
-	}
 
-	var payload struct {
-		TradeId int64 `json:"trade_id"`
-		ItemId  int64 `json:"item_id"`
-		UserId  int64 `json:"user_id"`
-	}
+	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	if err != nil {return}
+	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	if err != nil {return}
+	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+	if err != nil {return}
 
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
 
-	err := database.AddOfferItemToTrade(app.DB, payload.TradeId, payload.ItemId, payload.UserId)
+	cookieLogin, err := getCookie(w, r, "login")
 	if err != nil {
-		http.Error(w, "Failed to add item to trade: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	cookiePassword, err := getCookie(w, r, "password")
+	if err != nil {
+		return
+	}
+
+	user, err := database.GetUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
+	if err != nil {
+		w.Write([]byte("no cookie for you"))
+		return
+	}
+	if user.Id != userId {
+		w.Write([]byte("You are not logged in as this user."));
+		return
+	}
+	
+	err = database.AddOfferItemToTrade(app.DB, tradeId, itemId, userId)
+	if err != nil {
+		w.Write([]byte("Failed to add item to trade: "+err.Error()))
 		return
 	}
 
@@ -239,21 +261,36 @@ func (app *app) createItemHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
 		return
 	}
+	ownerId, err := strconv.ParseInt(r.FormValue("ownerId"), 10, 64)
+	if err != nil {return}
+	itemKindId, err := strconv.ParseInt(r.FormValue("itemKindId"), 10, 64)
+	if err != nil {return}
+	shelf, err := strconv.Atoi(r.FormValue("shelf"))
+	if err != nil {return}
 
-	var payload struct {
-		OwnerId    int64 `json:"owner_id"`
-		ItemKindId int64 `json:"item_kind_id"`
-		Shelf      int   `json:"shelf"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
+	cookieLogin, err := getCookie(w, r, "login")
+	if err != nil {
 		return
 	}
 
-	err := database.CreateItemInShelf(app.DB, payload.OwnerId, payload.ItemKindId, payload.Shelf)
+	cookiePassword, err := getCookie(w, r, "password")
 	if err != nil {
-		http.Error(w, "Failed to create item: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	user, err := database.GetUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
+	if err != nil {
+		w.Write([]byte("no cookie for you"))
+		return
+	}
+	if user.Id != ownerId {
+		w.Write([]byte("You are not logged in as this user."));
+		return
+	}
+
+	err = database.CreateItemInShelf(app.DB, ownerId, itemKindId, shelf)
+	if err != nil {
+		w.Write([]byte("Failed to create item: "+err.Error()))
 		return
 	}
 
@@ -263,24 +300,35 @@ func (app *app) createItemHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *app) removeItemHandler(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
-	if r.Method != http.MethodPost {
-		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
-		return
-	}
 
-	var payload struct {
-		ItemId  int64 `json:"item_id"`
-		OwnerId int64 `json:"owner_id"`
-	}
+	ownerId, err := strconv.ParseInt(r.FormValue("ownerId"), 10, 64)
+	if err != nil {return}
+	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+	if err != nil {return}
 
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		http.Error(w, "Invalid JSON", http.StatusBadRequest)
-		return
-	}
-
-	err := database.RemoveItemFromShelf(app.DB, payload.ItemId, payload.OwnerId)
+	cookieLogin, err := getCookie(w, r, "login")
 	if err != nil {
-		http.Error(w, "Failed to remove item: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	cookiePassword, err := getCookie(w, r, "password")
+	if err != nil {
+		return
+	}
+
+	user, err := database.GetUserByNameAndPassword(app.DB, cookieLogin.Value, cookiePassword.Value)
+	if err != nil {
+		w.Write([]byte("no cookie for you"))
+		return
+	}
+	if user.Id != ownerId {
+		w.Write([]byte("You are not logged in as this user."));
+		return
+	}
+
+	err = database.RemoveItemFromShelf(app.DB, itemId, ownerId)
+	if err != nil {
+		w.Write([]byte("Failed to remove item: "+err.Error()))
 		return
 	}
 
@@ -290,35 +338,24 @@ func (app *app) removeItemHandler(w http.ResponseWriter, r *http.Request) {
 
 func (app *app) getTradeHistoryHandler(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
-	if r.Method != http.MethodGet {
-		http.Error(w, "Invalid request method", http.StatusMethodNotAllowed)
-		return
-	}
+	w.Header().Set("Content-Type", "application/json")
 
-	userIdStr := r.URL.Query().Get("user_id")
-	if userIdStr == "" {
-		http.Error(w, "Missing user_id parameter", http.StatusBadRequest)
-		return
-	}
-
-	userId, err := strconv.ParseInt(userIdStr, 10, 64)
+	userName := r.PathValue("name")
+	user, err := database.GetUserByName(app.DB, userName)
 	if err != nil {
-		http.Error(w, "Invalid user_id parameter", http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprint(err)))
 		return
 	}
 
-	trades, err := database.GetUserTradeHistory(app.DB, userId)
+	trades, err := database.GetUserTradeHistory(app.DB, user.Id)
 	if err != nil {
-		http.Error(w, "Failed to fetch trade history: "+err.Error(), http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprint(err)))
 		return
 	}
-
 	response, err := json.Marshal(trades)
 	if err != nil {
-		http.Error(w, "Failed to serialize trade history", http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprint(err)))
 		return
 	}
-
-	w.Header().Set("Content-Type", "application/json")
 	w.Write(response)
 }

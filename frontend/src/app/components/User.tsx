@@ -29,7 +29,6 @@ function User() {
          
             
             const response2 = await axios.get("http://localhost:8080/user/" + window.location.hash.substring(7) , {
-              withCredentials: true,
             });
             if(JSON.stringify(response2.data).substring(0,7) == "no user")
             {
@@ -41,7 +40,10 @@ function User() {
               setOfferlist(response2.data.Offerlist);
             }
 
-            //TODO Get info about trades of the user we're looking at
+            const response3 = await axios.get("http://localhost:8080/getTradeHistory/" + window.location.hash.substring(7) , {
+            });
+
+            alert(JSON.stringify(response3.data));
           } 
           catch (error) {
             console.error("Error fetching data:", error);
