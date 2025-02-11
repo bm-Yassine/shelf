@@ -13,6 +13,8 @@ func (app *app) routes() http.Handler {
 	router.HandleFunc("GET /auth", app.getLogin)
 	router.HandleFunc("GET /user/{name}", app.getUser)
 	router.HandleFunc("GET /search", app.getSearch)
+	router.HandleFunc("POST /addItem", app.postAddItem)
+	router.HandleFunc("POST /deleteItem", app.postDeleteItem)
 
 	return router
 }
