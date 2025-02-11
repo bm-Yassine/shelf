@@ -8,13 +8,18 @@ import (
 
 func (app *app) routes() http.Handler {
 	router := http.NewServeMux()
+
+	// user authorization
+	router.HandleFunc("GET /auth", app.getLogin)
 	router.HandleFunc("POST /login", app.postLogin)
 	router.HandleFunc("POST /register", app.postRegister)
-	router.HandleFunc("GET /auth", app.getLogin)
+	// item display
 	router.HandleFunc("GET /user/{name}", app.getUser)
 	router.HandleFunc("GET /search", app.getSearch)
-	router.HandleFunc("POST /addItem", app.postAddItem)
+	// item modification
+	router.HandleFunc("POST /createItem", app.postCreateItem)
 	router.HandleFunc("POST /deleteItem", app.postDeleteItem)
+	router.HandleFunc("POST /addKindTag", app.postAddKindTag)
 
 	return router
 }

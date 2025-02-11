@@ -232,7 +232,7 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 }
 
 // Adds a new item to the database.
-func AddItem(db *sql.DB, itemKindId int64, ownerId int64, shelf Shelf) error {
+func CreateItem(db *sql.DB, itemKindId int64, ownerId int64, shelf Shelf) error {
 	itemAddCommand := `INSERT INTO Item (ItemKindId, OwnerId, Shelf, TradeId) VALUES (?, ?, ?, NULL);`
 
 	_, err := db.Exec(itemAddCommand, itemKindId, ownerId, shelf)
@@ -264,5 +264,22 @@ UPDATE Item
 
 	_, err := db.Exec(updateCommand, itemId)
 
-	return err
+	if err != nil {
+		return fmt.Errorf("error while changing item shelf: %v", err)
+	}
+
+	return nil
+}
+
+// Adds a kind tag to an item.
+func AddKindTagToItem(db *sql.DB, kindTagId int64, itemId int64) error {
+	addKindTagCommand := `INSERT INTO ItemKindTagRel (ItemKindId, KindTagId) VALUES (?, ?);`
+
+	_, err := db.Exec(addKindTagCommand, itemId, kindTagId)
+
+	if err != nil {
+		return fmt.Errorf("error while adding kind tag to item: %v", err)
+	}
+
+	return nil
 }
