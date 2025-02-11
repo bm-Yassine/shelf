@@ -193,19 +193,24 @@ func (app *app) postCreateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	kindId, kindErr := strconv.ParseInt(r.FormValue("kindId"), 10, 64)
-	ownerId, ownerErr := strconv.ParseInt(r.FormValue("ownerId"), 10, 64)
 	shelf, shelfErr := strconv.ParseUint(r.FormValue("shelf"), 10, 8)
 
-	if kindErr != nil || ownerErr != nil || shelfErr != nil {
+	owner := r.FormValue("owner")
+	ownerUser, err := database.GetUserByName(app.DB, owner)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+
+	if kindErr != nil || shelfErr != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("Errors:\n"))
 		w.Write([]byte(fmt.Sprintf("kindId  : %v\n", kindErr)))
-		w.Write([]byte(fmt.Sprintf("ownerId : %v\n", ownerErr)))
 		w.Write([]byte(fmt.Sprintf("shelf   : %v\n", shelfErr)))
 		return
 	}
 
-	err = database.CreateItem(app.DB, kindId, ownerId, database.Shelf(uint8(shelf)))
+	err = database.CreateItem(app.DB, kindId, ownerUser.Id, database.Shelf(uint8(shelf)))
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(fmt.Sprint(err)))
@@ -283,8 +288,31 @@ func (app *app) postAddKindTag(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-func (app *app) acceptTradeHandler(w http.ResponseWriter, r *http.Request) {
+func (app *app) postBeginTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
+	user1 := r.FormValue("user1")
+	user2 := r.FormValue("user2")
+	log.Printf(user1)
+	log.Printf(user2)
+
+	//TODO
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Not implemented yet"))
+}
+
+func (app *app) postAcceptTrade(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
+
 	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
 	if err != nil {return}
 	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
@@ -300,8 +328,39 @@ func (app *app) acceptTradeHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Trade accepted"))
 }
 
-func (app *app) addItemToTradeHandler(w http.ResponseWriter, r *http.Request) {
+func (app *app) postUnacceptTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
+
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
+	/*uncomment when needed
+	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	if err != nil {return}
+	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	if err != nil {return}
+	*/
+
+	//TODO
+	//err = database.AcceptTrade(app.DB, tradeId, userId)
+	/*
+	if err != nil {
+		w.Write([]byte("Failed to unaccept trade: "+err.Error()))
+		return
+	}
+	*/
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Not implemented yet"))
+	//w.Write([]byte("Trade unaccepted"))
+}
+
+func (app *app) postAddItemToTrade(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
 
 	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
 	if err != nil {return}
@@ -321,8 +380,36 @@ func (app *app) addItemToTradeHandler(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Item added to trade"))
 }
 
+func (app *app) postRemoveItemFromTrade(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
+	/* uncomment when needed
+	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	if err != nil {return}
+	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	if err != nil {return}
+	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+	if err != nil {return}
+	*/
+	//TODO
+	//err = database.AddOfferItemToTrade(app.DB, tradeId, itemId, userId)
+	/*
+	if err != nil {
+		w.Write([]byte("Failed to remove item from trade: "+err.Error()))
+		return
+	}
+		*/
 
-func (app *app) getTradeHistoryHandler(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Not implemented yet"))
+	//w.Write([]byte("Item removed from trade"))
+}
+
+
+func (app *app) getTradeHistory(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
 
@@ -343,6 +430,28 @@ func (app *app) getTradeHistoryHandler(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(fmt.Sprint(err)))
 		return
 	}
+	w.WriteHeader(http.StatusOK)
 	w.Write(response)
+}
+
+//This function should return info about the trade in a way that the frontend can use.
+/*
+	Returns:
+		user ids
+		user names
+		accept status
+		lists of items offered by both parties
+*/
+func (app *app) getTrade(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	id := r.PathValue("id")
+	log.Printf(id);
+
+	//TODO
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Not implemented yet"))
 }
 

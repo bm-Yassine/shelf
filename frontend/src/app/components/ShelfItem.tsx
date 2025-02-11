@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import axios from "axios";
 interface ItemProps {
     id: number;
@@ -10,6 +11,7 @@ interface ItemProps {
 
 //TODO make the item a button that redirects to its entry in the database.
 function ShelfItem(props: ItemProps) {
+
     function DeleteThis()
     {
         axios.post("http://localhost:8080/deleteItem", "itemId=" + props.id,

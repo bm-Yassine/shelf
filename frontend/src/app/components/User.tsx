@@ -40,7 +40,7 @@ function User() {
               setOfferlist(response2.data.Offerlist);
             }
 
-            const response3 = await axios.get("http://localhost:8080/getTradeHistory/" + window.location.hash.substring(7) , {
+            const response3 = await axios.get("http://localhost:8080/tradeHistory/" + window.location.hash.substring(7) , {
             });
 
             alert(JSON.stringify(response3.data));

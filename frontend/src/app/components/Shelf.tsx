@@ -15,6 +15,8 @@ function Shelf() {
     const [Wishlist, setWishlist] = useState([{Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
     const [Offerlist, setOfferlist] = useState([{ Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
 
+    const [itemToAdd, setItemToAdd] = useState(-1);
+
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] text-sm sm:text-base  h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
 
     useEffect(() => {
@@ -45,6 +47,25 @@ function Shelf() {
         alert("An error occurred while fetching data.");
       });
     }
+
+    //Inputs:
+    //itemToAdd - the id of the itemKind to add. Idk how to get a list of itemKinds so for now just allow the user to type the id directly
+    //list - 0 = wishlist / 1 = offerlist       other numbers are invalid
+    function AddToShelf(list: number)
+    {
+        if(itemToAdd < 1 || list < 0 || list > 1)
+        {
+            alert("Invalid item parameters");
+            return;
+        }
+        axios.post("http://localhost:8080/createItem", "owner=" + un +"&kindId=" + itemToAdd + "&shelf=" + list,
+                {
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            });
+    }
+
     if (ready) {
         if (loggedin) {
             return (
