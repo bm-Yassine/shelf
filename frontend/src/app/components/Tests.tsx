@@ -27,7 +27,7 @@ function Tests() {
             alert("AddItemToTrade Test\n\n" + response2.data);
 
             const response3 = await axios
-            .post("http://localhost:8080/createItem", "ownerId=" + 1 + "&itemKindId=" + 19 + "&shelf=" + 0,
+            .post("http://localhost:8080/createItem", "ownerId=" + 1 + "&kindId=" + 19 + "&shelf=" + 0,
                 {
                 withCredentials: true,
                 headers: {
@@ -36,15 +36,6 @@ function Tests() {
             });
             alert("CreateItem Test\n\n" + response3.data);
 
-            const response4 = await axios
-            .post("http://localhost:8080/removeItem", "ownerId=" + 1 + "&itemId=" + 13,
-                {
-                withCredentials: true,
-                headers: {
-                  'Content-Type': 'application/x-www-form-urlencoded',
-                }
-            });
-            alert("RemoveItem Test\n\n" + response4.data);
 
             const response5 = await axios.get("http://localhost:8080/getTradeHistory/Pararos" , {
             });

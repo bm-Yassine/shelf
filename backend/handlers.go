@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"strconv"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -214,6 +213,7 @@ func (app *app) postCreateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Item added"))
 }
 
 // Deletes an item from the database.
@@ -245,6 +245,7 @@ func (app *app) postDeleteItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Item deleted"))
 }
 
 // Adds a kind tag to an item.
@@ -281,3 +282,67 @@ func (app *app) postAddKindTag(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 }
+
+func (app *app) acceptTradeHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	if err != nil {return}
+	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	if err != nil {return}
+
+	err = database.AcceptTrade(app.DB, tradeId, userId)
+	if err != nil {
+		w.Write([]byte("Failed to accept trade: "+err.Error()))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Trade accepted"))
+}
+
+func (app *app) addItemToTradeHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+
+	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	if err != nil {return}
+	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	if err != nil {return}
+	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+	if err != nil {return}
+
+	
+	err = database.AddOfferItemToTrade(app.DB, tradeId, itemId, userId)
+	if err != nil {
+		w.Write([]byte("Failed to add item to trade: "+err.Error()))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Item added to trade"))
+}
+
+
+func (app *app) getTradeHistoryHandler(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	userName := r.PathValue("name")
+	user, err := database.GetUserByName(app.DB, userName)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+
+	trades, err := database.GetUserTradeHistory(app.DB, user.Id)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+	response, err := json.Marshal(trades)
+	if err != nil {
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+	w.Write(response)
+}
+

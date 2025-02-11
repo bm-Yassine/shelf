@@ -19,34 +19,32 @@ function Shelf() {
 
     useEffect(() => {
         const fetchData = async () => {
-            try {
-                const response = await axios.get("http://localhost:8080/auth", {
-                    withCredentials: true,
-                });
-                if (response.data != "Cookie not found") {
-                    setLoggedin(true)
-                    setUn(response.data.substring(22))
-                    const response2 = await axios.get("http://localhost:8080/user/" + response.data.substring(22), {
-                        withCredentials: true,
-                    });
-                    setWishlist(response2.data.Wishlist);
-                    setOfferlist(response2.data.Offerlist);
-                }
-                else {
-                    setLoggedin(false)
-
-                }
-                
-                setReady(true);
-            } catch (error) {
-                console.error("Error fetching data:", error);
-                alert("An error occurred while fetching data.");
-            }
+            setInterval(()=>RecheckShelf(), 100)
+            setReady(true);
         };
         fetchData(); // Call the function on component load
     }, []); // Empty dependency array ensures it only runs once on load
-
-
+    function RecheckShelf()
+    {
+        axios.get("http://localhost:8080/auth",{withCredentials: true,})
+        .then((response) => {
+            if (response.data != "Cookie not found") {
+                setLoggedin(true)
+                setUn(response.data.substring(22))
+                axios.get("http://localhost:8080/user/" + response.data.substring(22), {
+                    withCredentials: true,
+                }).then((response2) =>{setWishlist(response2.data.Wishlist);
+                    setOfferlist(response2.data.Offerlist);});
+            }
+            else {
+                setLoggedin(false)
+            }
+        })
+        .catch((error) => {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      });
+    }
     if (ready) {
         if (loggedin) {
             return (

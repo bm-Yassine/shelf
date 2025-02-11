@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import axios from "axios";
 interface ItemProps {
     id: number;
     name: string;
@@ -9,6 +10,17 @@ interface ItemProps {
 
 //TODO make the item a button that redirects to its entry in the database.
 function ShelfItem(props: ItemProps) {
+    function DeleteThis()
+    {
+        axios.post("http://localhost:8080/deleteItem", "itemId=" + props.id,
+                {
+                withCredentials: true,
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            });
+    }
+
     const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-4 sm:px-5";
     const TextColor = "text-[var(--searchtext)]"
     return (
@@ -23,7 +35,7 @@ function ShelfItem(props: ItemProps) {
                 <button> ADD TAG </button>
             </div>
             <div>
-                <button> REMOVE ITEM </button>
+                <button onClick={DeleteThis}> REMOVE ITEM </button>
             </div>
         </div>
     )
