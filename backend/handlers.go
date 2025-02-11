@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	database "server/db"
+	"strconv"
 	"strings"
 	"time"
 	"strconv"
@@ -176,4 +177,107 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Write(itemsJson)
+}
+
+// Adds an item to the database.
+//
+// Expects the following in the form body:
+// kindId, ownerId, shelf.
+//
+// Content-type: application/x-www-form-urlencoded.
+func (app *app) postCreateItem(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
+
+	kindId, kindErr := strconv.ParseInt(r.FormValue("kindId"), 10, 64)
+	ownerId, ownerErr := strconv.ParseInt(r.FormValue("ownerId"), 10, 64)
+	shelf, shelfErr := strconv.ParseUint(r.FormValue("shelf"), 10, 8)
+
+	if kindErr != nil || ownerErr != nil || shelfErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("kindId  : %v\n", kindErr)))
+		w.Write([]byte(fmt.Sprintf("ownerId : %v\n", ownerErr)))
+		w.Write([]byte(fmt.Sprintf("shelf   : %v\n", shelfErr)))
+		return
+	}
+
+	err = database.CreateItem(app.DB, kindId, ownerId, database.Shelf(uint8(shelf)))
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+// Deletes an item from the database.
+//
+// Expects the following in the form body:
+// itemId.
+//
+// Content-type: application/x-www-form-urlencoded.
+func (app *app) postDeleteItem(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
+
+	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+
+	err = database.DeleteItem(app.DB, itemId)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+// Adds a kind tag to an item.
+//
+// Expects the following in the form body:
+// kindTagId, itemId.
+//
+// Content-type: application/x-www-form-urlencoded.
+func (app *app) postAddKindTag(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+
+	err := r.ParseForm()
+	if err != nil {
+		w.Write([]byte("Error parsing post"))
+	}
+
+	kindTagId, kindTagErr := strconv.ParseInt(r.FormValue("kindTagId"), 10, 64)
+	itemId, itemErr := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+
+	if kindTagErr != nil || itemErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("kindTagId : %v\n", kindTagErr)))
+		w.Write([]byte(fmt.Sprintf("itemId    : %v\n", itemErr)))
+		return
+	}
+
+	err = database.AddKindTagToItem(app.DB, kindTagId, itemId)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 }
