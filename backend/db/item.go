@@ -233,8 +233,9 @@ func getItemsFromItemIds(db *sql.DB, itemIds []int64) ([]Item, error) {
 
 // Adds a new item to the database.
 func AddItem(db *sql.DB, itemKindId int64, ownerId int64, shelf Shelf) error {
-	_, err := db.Exec(`INSERT INTO Item (ItemKindId, OwnerId, Shelf, TradeId) VALUES (?, ?, ?, NULL);`)
+	itemAddCommand := `INSERT INTO Item (ItemKindId, OwnerId, Shelf, TradeId) VALUES (?, ?, ?, NULL);`
 
+	_, err := db.Exec(itemAddCommand, itemKindId, ownerId, shelf)
 	if err != nil {
 		return fmt.Errorf("error while inserting: %v", err)
 	}
