@@ -13,6 +13,15 @@ func (app *app) routes() http.Handler {
 	router.HandleFunc("GET /auth", app.getLogin)
 	router.HandleFunc("GET /user/{name}", app.getUser)
 	router.HandleFunc("GET /search", app.getSearch)
+
+
+
+
+
+
+
+
+	
 	router.HandleFunc("POST /acceptTrade", app.acceptTradeHandler)
 	router.HandleFunc("POST /addItemToTrade", app.addItemToTradeHandler)
 	router.HandleFunc("POST /createItem", app.createItemHandler)
