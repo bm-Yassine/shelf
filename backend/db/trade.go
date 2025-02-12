@@ -14,13 +14,6 @@ type Trade struct {
 	User2Accepted bool
 }
 
-type TradeHistory struct {
-	TradeId         int64  `json:"trade_id"`
-	Counterparty    string `json:"counterparty"`
-	AcceptedByUser  bool   `json:"accepted_by_user"`
-	AcceptedByOther bool   `json:"accepted_by_other"`
-}
-
 // Adds a new trade into the database.
 func StartNewTrade(
 	db *sql.DB,
@@ -30,17 +23,6 @@ func StartNewTrade(
 	newTradeCommand := `INSERT INTO Trade (User1Id, User2Id, User1Accepted, User2Accepted) VALUES (?, ?, 0, 0);`
 
 	_, err := db.Exec(newTradeCommand, user1Id, user2Id)
-	return err
-}
-
-// Removes an item from the trade it's in.
-//
-// If the item is not in a trade, this does nothing.
-func RemoveItemFromTrade(db *sql.DB, itemId int64) error {
-	removeItemFromTradeCommand := `UPDATE Item SET TradeId = NULL WHERE ItemId = ?;`
-
-	_, err := db.Exec(removeItemFromTradeCommand, itemId)
-
 	return err
 }
 
@@ -183,6 +165,42 @@ func AddItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) erro
 	}
 
 	return nil
+}
+
+// Removes the item from the trade.
+// Checks whether the item actually belongs to the user and the trade.
+func RemoveItemFromTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) error {
+	// Check if the item belongs to the user and is in the trade
+	validateItemCommand := `
+SELECT ItemId
+  FROM Item
+ WHERE OwnerId = ? AND 
+       TradeId = ?;`
+
+	var itemIdForValidation int64
+	row := db.QueryRow(validateItemCommand, ownerId, tradeId)
+	if err := row.Scan(&itemIdForValidation); err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("item does not exist")
+		}
+		return err
+	}
+
+	if itemIdForValidation != itemId {
+		return fmt.Errorf("item does not belong to the user or the trade")
+	}
+
+	removeItemFromTradeCommand := `UPDATE Item SET TradeId = NULL WHERE ItemId = ?;`
+
+	_, err := db.Exec(removeItemFromTradeCommand, itemId)
+	return err
+}
+
+type TradeHistory struct {
+	TradeId         int64
+	Counterparty    string
+	AcceptedByUser  bool
+	AcceptedByOther bool
 }
 
 func GetUserTradeHistory(db *sql.DB, userId int64) ([]TradeHistory, error) {

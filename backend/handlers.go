@@ -457,32 +457,42 @@ func (app *app) postAddItemToTrade(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Item added to trade"))
 }
 
+// Removes an item from a trade on a user's side.
+//
+// Expects the following in the form body:
+// tradeId, userId, itemId.
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postRemoveItemFromTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
+
 	err := r.ParseForm()
 	if err != nil {
 		w.Write([]byte("Error parsing post"))
 	}
-	/* uncomment when needed
-	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
-	if err != nil {return}
-	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
-	if err != nil {return}
-	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
-	if err != nil {return}
-	*/
-	//TODO
-	//err = database.AddOfferItemToTrade(app.DB, tradeId, itemId, userId)
-	/*
-		if err != nil {
-			w.Write([]byte("Failed to remove item from trade: "+err.Error()))
-			return
-		}
-	*/
+
+	tradeId, tradeErr := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	userId, userErr := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	itemId, itemErr := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+
+	if tradeErr != nil || userErr != nil || itemErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
+		w.Write([]byte(fmt.Sprintf("userId  : %v\n", userErr)))
+		w.Write([]byte(fmt.Sprintf("itemId  : %v\n", itemErr)))
+		return
+	}
+
+	err = database.RemoveItemFromTrade(app.DB, tradeId, itemId, userId)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to remove item from trade: %v", err)))
+		return
+	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Not implemented yet"))
-	//w.Write([]byte("Item removed from trade"))
+	w.Write([]byte("Item removed from trade"))
 }
 
 func (app *app) getTradeHistory(w http.ResponseWriter, r *http.Request) {
