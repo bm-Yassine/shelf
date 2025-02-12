@@ -317,7 +317,7 @@ func (app *app) postBeginTrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := database.StartNewTrade(app.DB, user1.Id, user2.Id, []int64{}, []int64{})
+	err := database.StartNewTrade(app.DB, user1.Id, user2.Id)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(fmt.Sprintf("Failed to start trade: %v", err)))
@@ -446,7 +446,7 @@ func (app *app) postAddItemToTrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.AddOfferItemToTrade(app.DB, tradeId, itemId, userId)
+	err = database.AddItemToTrade(app.DB, tradeId, itemId, userId)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(fmt.Sprintf("Failed to add item to trade: %v", err)))

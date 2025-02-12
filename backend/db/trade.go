@@ -22,49 +22,14 @@ type TradeHistory struct {
 }
 
 // Adds a new trade into the database.
-//
-// Doesn't check if the item ids actually belong to the users.
 func StartNewTrade(
 	db *sql.DB,
 	user1Id int64,
 	user2Id int64,
-	user1ItemIds []int64,
-	user2ItemIds []int64,
 ) error {
 	newTradeCommand := `INSERT INTO Trade (User1Id, User2Id, User1Accepted, User2Accepted) VALUES (?, ?, 0, 0);`
 
-	result, err := db.Exec(newTradeCommand, user1Id, user2Id)
-	if err != nil {
-		return err
-	}
-
-	newTradeId, err := result.LastInsertId()
-	if err != nil {
-		return err
-	}
-
-	for _, itemId := range user1ItemIds {
-		err := AddItemToTrade(db, newTradeId, itemId)
-		if err != nil {
-			return err
-		}
-	}
-	for _, itemId := range user2ItemIds {
-		err := AddItemToTrade(db, newTradeId, itemId)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// Adds an item to a trade.
-func AddItemToTrade(db *sql.DB, itemId int64, tradeId int64) error {
-	addItemToTradeCommand := `UPDATE Item SET TradeId = ? WHERE ItemId = ?;`
-
-	_, err := db.Exec(addItemToTradeCommand, tradeId, itemId)
-
+	_, err := db.Exec(newTradeCommand, user1Id, user2Id)
 	return err
 }
 
@@ -181,7 +146,9 @@ UPDATE Trade
 	return err
 }
 
-func AddOfferItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) error {
+// Adds the item to the trade.
+// Checks whether the item actually belongs to the user.
+func AddItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) error {
 	// Check if the item belongs to the user and is not already in a trade
 	validateItemCommand := `
         SELECT OwnerId, TradeId
