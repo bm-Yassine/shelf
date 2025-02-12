@@ -189,7 +189,8 @@ func AddOfferItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64)
         WHERE ItemId = ?;
     `
 
-	var currentOwnerId, currentTradeId int64
+	var currentOwnerId int64
+	var currentTradeId sql.NullInt64 // this is actually unused (ChatGPT forgor?), but not my problem
 	row := db.QueryRow(validateItemCommand, itemId)
 	if err := row.Scan(&currentOwnerId, &currentTradeId); err != nil {
 		if err == sql.ErrNoRows {
