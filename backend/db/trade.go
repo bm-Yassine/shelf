@@ -117,7 +117,10 @@ SELECT TradeId
 	return tradeId.Valid, nil
 }
 
-func AcceptTrade(db *sql.DB, tradeId int64, userId int64) error {
+// Accepts the given trade for the given user.
+//
+// Returns whether the trade is completed (accepted by both users).
+func AcceptTrade(db *sql.DB, tradeId int64, userId int64) (bool, error) {
 	// Update the relevant "accepted" column based on user
 	acceptTradeCommand := `
         UPDATE Trade
@@ -127,7 +130,7 @@ func AcceptTrade(db *sql.DB, tradeId int64, userId int64) error {
     `
 	_, err := db.Exec(acceptTradeCommand, userId, userId, tradeId)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	// Check if the trade is completed
@@ -139,15 +142,18 @@ func AcceptTrade(db *sql.DB, tradeId int64, userId int64) error {
     `
 	row := db.QueryRow(checkCompletionCommand, tradeId)
 	if err := row.Scan(&isCompleted); err != nil {
-		return err
+		return false, err
 	}
 
+	// TODO:
 	if isCompleted {
 		// Logic for completing the trade (e.g., transferring item ownership)
 		// Add completion logic here
+	} else {
+
 	}
 
-	return nil
+	return isCompleted, nil
 }
 
 func AddOfferItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) error {

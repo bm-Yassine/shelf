@@ -195,19 +195,19 @@ func (app *app) postCreateItem(w http.ResponseWriter, r *http.Request) {
 	kindId, kindErr := strconv.ParseInt(r.FormValue("kindId"), 10, 64)
 	shelf, shelfErr := strconv.ParseUint(r.FormValue("shelf"), 10, 8)
 
+	if kindErr != nil || shelfErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("kindId : %v\n", kindErr)))
+		w.Write([]byte(fmt.Sprintf("shelf  : %v\n", shelfErr)))
+		return
+	}
+
 	owner := r.FormValue("owner")
 	ownerUser, err := database.GetUserByName(app.DB, owner)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(fmt.Sprint(err)))
-		return
-	}
-
-	if kindErr != nil || shelfErr != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("Errors:\n"))
-		w.Write([]byte(fmt.Sprintf("kindId  : %v\n", kindErr)))
-		w.Write([]byte(fmt.Sprintf("shelf   : %v\n", shelfErr)))
 		return
 	}
 
@@ -330,23 +330,30 @@ func (app *app) postAcceptTrade(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Error parsing post"))
 	}
 
-	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
-	if err != nil {
-		return
-	}
-	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
-	if err != nil {
+	tradeId, tradeErr := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	userId, userErr := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+
+	if tradeErr != nil || userErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
+		w.Write([]byte(fmt.Sprintf("userId  : %v\n", userErr)))
 		return
 	}
 
-	err = database.AcceptTrade(app.DB, tradeId, userId)
+	tradeCompleted, err := database.AcceptTrade(app.DB, tradeId, userId)
 	if err != nil {
-		w.Write([]byte("Failed to accept trade: " + err.Error()))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to accept trade: %v", err)))
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Trade accepted"))
+	if !tradeCompleted {
+		w.Write([]byte("Trade accepted"))
+	} else {
+		w.Write([]byte("Trade accepted and completed"))
+	}
 }
 
 func (app *app) postUnacceptTrade(w http.ResponseWriter, r *http.Request) {
