@@ -289,6 +289,12 @@ func (app *app) postAddKindTag(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+// Begins a trade between 2 users.
+//
+// Expects the following in the form body:
+// user1, user2. Both are names (not ids).
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postBeginTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 
@@ -322,6 +328,12 @@ func (app *app) postBeginTrade(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Trade began"))
 }
 
+// Accepts a trade for a user.
+//
+// Expects the following in the form body:
+// tradeId, userId.
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postAcceptTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 
@@ -356,6 +368,17 @@ func (app *app) postAcceptTrade(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Unaccepts a trade for users.
+// Can unaccept for one or both users at once.
+//
+// Expects the following in the form body:
+//
+// tradeId,
+//
+// userId (optional) - if this is not present or empty, then the trade is unaccepted for both users.
+// Otherwise, for the specified user.
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postUnacceptTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 
@@ -363,24 +386,37 @@ func (app *app) postUnacceptTrade(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.Write([]byte("Error parsing post"))
 	}
-	/*uncomment when needed
-	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
-	if err != nil {return}
-	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
-	if err != nil {return}
-	*/
 
-	//TODO
-	//err = database.AcceptTrade(app.DB, tradeId, userId)
-	/*
-		if err != nil {
-			w.Write([]byte("Failed to unaccept trade: "+err.Error()))
+	userIdStr := r.FormValue("userId")
+	tradeId, tradeErr := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+
+	if tradeErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
+		return
+	}
+
+	// if no userId then unaccept for both, else for the specifed user
+	if userIdStr == "" {
+		err = database.UnacceptTradeForBoth(app.DB, tradeId)
+	} else {
+		userId, userErr := strconv.ParseInt(userIdStr, 10, 64)
+		if userErr != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
 			return
 		}
-	*/
+
+		err = database.UnacceptTrade(app.DB, tradeId, userId)
+	}
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to unaccept trade: %v", err)))
+		return
+	}
+
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Not implemented yet"))
-	//w.Write([]byte("Trade unaccepted"))
+	w.Write([]byte("Trade unaccepted"))
 }
 
 func (app *app) postAddItemToTrade(w http.ResponseWriter, r *http.Request) {
