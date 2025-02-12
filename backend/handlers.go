@@ -520,23 +520,32 @@ func (app *app) getTradeHistory(w http.ResponseWriter, r *http.Request) {
 	w.Write(response)
 }
 
-//This function should return info about the trade in a way that the frontend can use.
-/*
-	Returns:
-		user ids
-		user names
-		accept status
-		lists of items offered by both parties
-*/
+// Returns information about a trade.
 func (app *app) getTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
 
-	id := r.PathValue("id")
-	fmt.Println(id)
+	tradeId, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprintf("id : %v\n", err)))
+		return
+	}
 
-	//TODO
+	trade, err := database.GetTradeById(app.DB, tradeId)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Couldn't get trade with specifed id: %v", err)))
+		return
+	}
+
+	tradeJson, err := json.Marshal(trade)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("JSON conversion had a stroke: %v", err)))
+		return
+	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Not implemented yet"))
+	w.Write(tradeJson)
 }

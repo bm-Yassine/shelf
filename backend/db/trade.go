@@ -5,13 +5,130 @@ import (
 	"fmt"
 )
 
+type tradeUserData struct {
+	Id       int64
+	Name     string
+	Accepted bool
+	Items    []Item
+}
+
 type Trade struct {
-	User1         User
-	User2         User
-	User1Items    []Item
-	User2Items    []Item
-	User1Accepted bool
-	User2Accepted bool
+	Id    int64
+	User1 tradeUserData
+	User2 tradeUserData
+}
+
+func GetTradeById(db *sql.DB, tradeId int64) (Trade, error) {
+	trade := Trade{Id: tradeId}
+
+	err := loadTradeFields(db, &trade)
+	if err != nil {
+		return trade, err
+	}
+
+	err = loadTradeItems(db, &trade)
+	return trade, err
+}
+
+func loadTradeFields(db *sql.DB, trade *Trade) error {
+	fieldsQuery := `
+SELECT User1Id,
+       User2Id,
+       User1Accepted,
+       User2Accepted
+  FROM Trade
+ WHERE TradeId = ?;`
+
+	var user1id int64
+	var user2id int64
+	var user1Accepted bool
+	var user2Accepted bool
+	tradeFieldsRow := db.QueryRow(fieldsQuery, trade.Id)
+	if err := tradeFieldsRow.Scan(&user1id, &user2id, &user1Accepted, &user2Accepted); err != nil {
+		return fmt.Errorf("error while scanning trade fields: %v", err)
+	}
+
+	// TODO: move directly to scan? do globally if so
+	trade.User1.Id = user1id
+	trade.User2.Id = user2id
+	trade.User1.Accepted = user1Accepted
+	trade.User2.Accepted = user2Accepted
+
+	userNameQuery := `
+SELECT Name
+  FROM User
+ WHERE UserId = ?;`
+
+	user1NameRow := db.QueryRow(userNameQuery, trade.User1.Id)
+	if err := user1NameRow.Scan(&trade.User1.Name); err != nil {
+		return fmt.Errorf("error while scanning trade fields: %v", err)
+	}
+
+	user2NameRow := db.QueryRow(userNameQuery, trade.User2.Id)
+	if err := user2NameRow.Scan(&trade.User2.Name); err != nil {
+		return fmt.Errorf("error while scanning trade fields: %v", err)
+	}
+
+	return nil
+}
+
+func loadTradeItems(db *sql.DB, trade *Trade) error {
+	userItemsQuery := `
+SELECT Item.ItemId
+  FROM Item
+       JOIN
+       User ON User.UserId = Item.OwnerId
+ WHERE User.UserId = ? AND 
+       Item.TradeId = ?;`
+
+	// user 1 ids
+	user1ItemIdsRows, err := db.Query(userItemsQuery, trade.User1.Id, trade.Id)
+	if err != nil {
+		return fmt.Errorf("error with query: %v", err)
+	}
+	defer user1ItemIdsRows.Close()
+
+	user1ItemIds := []int64{}
+	for user1ItemIdsRows.Next() {
+		var itemId int64
+		if err := user1ItemIdsRows.Scan(&itemId); err != nil {
+			return fmt.Errorf("error while scanning item ids: %v", err)
+		}
+		user1ItemIds = append(user1ItemIds, itemId)
+	}
+
+	// user 2 ids
+	user2ItemIdsRows, err := db.Query(userItemsQuery, trade.User2.Id, trade.Id)
+	if err != nil {
+		return fmt.Errorf("error with query: %v", err)
+	}
+	defer user1ItemIdsRows.Close()
+
+	user2ItemIds := []int64{}
+	for user2ItemIdsRows.Next() {
+		var itemId int64
+		if err := user2ItemIdsRows.Scan(&itemId); err != nil {
+			return fmt.Errorf("error while scanning item ids: %v", err)
+		}
+		user2ItemIds = append(user2ItemIds, itemId)
+	}
+
+	// user 1 items
+	user1Items, err := getItemsFromItemIds(db, user1ItemIds)
+	if err != nil {
+		return err
+	}
+
+	// user 2 items
+	user2Items, err := getItemsFromItemIds(db, user2ItemIds)
+	if err != nil {
+		return err
+	}
+
+	trade.User1.Items = user1Items
+	trade.User2.Items = user2Items
+
+	return nil
 }
 
 // Adds a new trade into the database.
