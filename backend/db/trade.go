@@ -123,11 +123,11 @@ SELECT TradeId
 func AcceptTrade(db *sql.DB, tradeId int64, userId int64) (bool, error) {
 	// Update the relevant "accepted" column based on user
 	acceptTradeCommand := `
-        UPDATE Trade
-        SET User1Accepted = CASE WHEN User1Id = ? THEN 1 ELSE User1Accepted END,
-            User2Accepted = CASE WHEN User2Id = ? THEN 1 ELSE User2Accepted END
-        WHERE TradeId = ?;
-    `
+UPDATE Trade
+   SET User1Accepted = CASE WHEN User1Id = ? THEN 1 ELSE User1Accepted END,
+       User2Accepted = CASE WHEN User2Id = ? THEN 1 ELSE User2Accepted END
+ WHERE TradeId = ?;`
+
 	_, err := db.Exec(acceptTradeCommand, userId, userId, tradeId)
 	if err != nil {
 		return false, err
@@ -154,6 +154,31 @@ func AcceptTrade(db *sql.DB, tradeId int64, userId int64) (bool, error) {
 	}
 
 	return isCompleted, nil
+}
+
+// Unaccepts the given trade for the given user.
+func UnacceptTrade(db *sql.DB, tradeId int64, userId int64) error {
+	// Update the relevant "accepted" column based on user
+	unacceptTradeCommand := `
+UPDATE Trade
+   SET User1Accepted = CASE WHEN User1Id = ? THEN 0 ELSE User1Accepted END,
+       User2Accepted = CASE WHEN User2Id = ? THEN 0 ELSE User2Accepted END
+ WHERE TradeId = ?;`
+
+	_, err := db.Exec(unacceptTradeCommand, userId, userId, tradeId)
+	return err
+}
+
+// Unaccepts the given trade for both users.
+func UnacceptTradeForBoth(db *sql.DB, tradeId int64) error {
+	unacceptTradeCommand := `
+UPDATE Trade
+   SET User1Accepted = 0,
+       User2Accepted = 0
+ WHERE TradeId = ?;`
+
+	_, err := db.Exec(unacceptTradeCommand, tradeId)
+	return err
 }
 
 func AddOfferItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) error {
