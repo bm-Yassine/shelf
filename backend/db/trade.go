@@ -39,20 +39,10 @@ SELECT User1Id,
   FROM Trade
  WHERE TradeId = ?;`
 
-	var user1id int64
-	var user2id int64
-	var user1Accepted bool
-	var user2Accepted bool
 	tradeFieldsRow := db.QueryRow(fieldsQuery, trade.Id)
-	if err := tradeFieldsRow.Scan(&user1id, &user2id, &user1Accepted, &user2Accepted); err != nil {
+	if err := tradeFieldsRow.Scan(&trade.User1.Id, &trade.User2.Id, &trade.User1.Accepted, &trade.User2.Accepted); err != nil {
 		return fmt.Errorf("error while scanning trade fields: %v", err)
 	}
-
-	// TODO: move directly to scan? do globally if so
-	trade.User1.Id = user1id
-	trade.User2.Id = user2id
-	trade.User1.Accepted = user1Accepted
-	trade.User2.Accepted = user2Accepted
 
 	userNameQuery := `
 SELECT Name
