@@ -185,30 +185,6 @@ func AddItemToTrade(db *sql.DB, tradeId int64, itemId int64, ownerId int64) erro
 	return nil
 }
 
-func CreateItemInShelf(db *sql.DB, ownerId int64, itemKindId int64, shelf int) error {
-	insertItemCommand := `
-        INSERT INTO Item (ItemKindId, OwnerId, Shelf)
-        VALUES (?, ?, ?);
-    `
-	_, err := db.Exec(insertItemCommand, itemKindId, ownerId, shelf)
-	if err != nil {
-		return fmt.Errorf("failed to create item in shelf: %v", err)
-	}
-	return nil
-}
-
-func RemoveItemFromShelf(db *sql.DB, itemId int64, ownerId int64) error {
-	deleteItemCommand := `
-        DELETE FROM Item
-        WHERE ItemId = ? AND OwnerId = ?;
-    `
-	_, err := db.Exec(deleteItemCommand, itemId, ownerId)
-	if err != nil {
-		return fmt.Errorf("failed to remove item from shelf: %v", err)
-	}
-	return nil
-}
-
 func GetUserTradeHistory(db *sql.DB, userId int64) ([]TradeHistory, error) {
 	query := `
         SELECT 
