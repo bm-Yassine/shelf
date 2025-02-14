@@ -495,29 +495,36 @@ func (app *app) postRemoveItemFromTrade(w http.ResponseWriter, r *http.Request) 
 	w.Write([]byte("Item removed from trade"))
 }
 
-func (app *app) getTradeHistory(w http.ResponseWriter, r *http.Request) {
+// Return all trades involving a user.
+// The user may be either User1 or User2.
+func (app *app) getTrades(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
 
 	userName := r.PathValue("name")
 	user, err := database.GetUserByName(app.DB, userName)
 	if err != nil {
-		w.Write([]byte(fmt.Sprint(err)))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to get user by name: %v", err)))
 		return
 	}
 
-	trades, err := database.GetUserTradeHistory(app.DB, user.Id)
+	trades, err := database.GetUserTrades(app.DB, user.Id)
 	if err != nil {
-		w.Write([]byte(fmt.Sprint(err)))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to get user trades: %v", err)))
 		return
 	}
-	response, err := json.Marshal(trades)
+
+	tradesJson, err := json.Marshal(trades)
 	if err != nil {
-		w.Write([]byte(fmt.Sprint(err)))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("JSON conversion had a stroke: %v", err)))
 		return
 	}
+
 	w.WriteHeader(http.StatusOK)
-	w.Write(response)
+	w.Write(tradesJson)
 }
 
 // Returns information about a trade.

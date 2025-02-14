@@ -303,57 +303,37 @@ SELECT ItemId
 	return err
 }
 
-type TradeHistory struct {
-	TradeId         int64
-	Counterparty    string
-	AcceptedByUser  bool
-	AcceptedByOther bool
-}
+func GetUserTrades(db *sql.DB, userId int64) ([]Trade, error) {
+	tradeQuery := `
+SELECT TradeId
+  FROM Trade
+ WHERE User1Id = ? OR 
+       User2Id = ?;`
 
-func GetUserTradeHistory(db *sql.DB, userId int64) ([]TradeHistory, error) {
-	query := `
-        SELECT 
-            TradeId,
-            CASE 
-                WHEN User1Id = ? THEN User2Id 
-                ELSE User1Id 
-            END AS CounterpartyId,
-            User1Accepted,
-            User2Accepted,
-            CASE 
-                WHEN User1Id = ? THEN User1Accepted 
-                ELSE User2Accepted 
-            END AS AcceptedByUser,
-            CASE 
-                WHEN User1Id = ? THEN User2Accepted 
-                ELSE User1Accepted 
-            END AS AcceptedByOther
-        FROM Trade
-        WHERE User1Id = ? OR User2Id = ?;
-    `
-
-	rows, err := db.Query(query, userId, userId, userId, userId, userId)
+	tradeRows, err := db.Query(tradeQuery, userId, userId)
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch trade history: %v", err)
+		return nil, fmt.Errorf("error with query: %v", err)
 	}
-	defer rows.Close()
+	defer tradeRows.Close()
 
-	var history []TradeHistory
-	for rows.Next() {
-		var trade TradeHistory
-		var counterpartyId int64
-		if err := rows.Scan(&trade.TradeId, &counterpartyId, &trade.AcceptedByUser, &trade.AcceptedByOther); err != nil {
+	tradeIds := []int64{}
+	for tradeRows.Next() {
+		var tradeId int64
+		if err := tradeRows.Scan(&tradeId); err != nil {
+			return nil, fmt.Errorf("error while scanning trade ids: %v", err)
+		}
+		tradeIds = append(tradeIds, tradeId)
+	}
+
+	var trades []Trade
+
+	for _, tradeId := range tradeIds {
+		trade, err := GetTradeById(db, tradeId)
+		if err != nil {
 			return nil, err
 		}
-		// Fetch counterparty name
-		counterpartyQuery := `SELECT Name FROM User WHERE UserId = ?;`
-		row := db.QueryRow(counterpartyQuery, counterpartyId)
-		if err := row.Scan(&trade.Counterparty); err != nil {
-			trade.Counterparty = "Unknown" // Fallback if name retrieval fails
-		}
-
-		history = append(history, trade)
+		trades = append(trades, trade)
 	}
 
-	return history, nil
+	return trades, nil
 }
