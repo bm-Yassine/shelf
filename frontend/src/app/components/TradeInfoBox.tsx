@@ -28,7 +28,7 @@ function TradeInfoBox(props : TradeProps)
                 </div>
                 <div className= {TextColor}>
                     <h1>Items Offered: {props.itemcnt1} </h1>
-                    <h1>Items Offered: {props.itemcnt1}</h1>
+                    <h1>Items Offered: {props.itemcnt2}</h1>
                 </div>
             </div>
         </Link>
