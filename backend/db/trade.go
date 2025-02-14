@@ -126,11 +126,13 @@ func StartNewTrade(
 	db *sql.DB,
 	user1Id int64,
 	user2Id int64,
-) error {
+) (int64, error) {
 	newTradeCommand := `INSERT INTO Trade (User1Id, User2Id, User1Accepted, User2Accepted) VALUES (?, ?, 0, 0);`
 
-	_, err := db.Exec(newTradeCommand, user1Id, user2Id)
-	return err
+	result, err := db.Exec(newTradeCommand, user1Id, user2Id)
+	id, err := result.LastInsertId()
+
+	return id, err
 }
 
 // Returns whether the item is in the trade.

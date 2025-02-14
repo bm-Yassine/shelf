@@ -340,7 +340,7 @@ func (app *app) postBeginTrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := database.StartNewTrade(app.DB, user1.Id, user2.Id)
+	newTradeId, err := database.StartNewTrade(app.DB, user1.Id, user2.Id)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(fmt.Sprintf("Failed to start trade: %v", err)))
@@ -348,7 +348,7 @@ func (app *app) postBeginTrade(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Trade began"))
+	w.Write([]byte(fmt.Sprintf("Trade began with id %v", newTradeId)))
 }
 
 // Accepts a trade for a user.
