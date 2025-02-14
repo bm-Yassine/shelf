@@ -47,28 +47,16 @@ function Tests() {
             alert("RemoveItemFromTrade Test\n\n" + response7.data);
             */
 
-            const response5 = await axios.get("http://localhost:8080/trades/Pararos" , {
+            const response7 = await axios.get("http://localhost:8080/trade/1", {
             });
-            alert("TradeHistory Test\n\n" + JSON.stringify(response5.data));
+
+            alert("GetTrade Test\n\n" + JSON.stringify(response7.data));
+
           } catch (error) {
             console.error("Error fetching data:", error);
             alert("An error occurred while fetching data.");
           }
           
-          const response6 = await axios
-            .post("http://localhost:8080/beginTrade", "user1=Pararos&user2=TheRetard" ,
-                {
-                withCredentials: true,
-                headers: {
-                  'Content-Type': 'application/x-www-form-urlencoded',
-                }
-            });
-            alert("BeginTrade Test\n\n" + response6.data);
-
-            const response7 = await axios.get("http://localhost:8080/trade/1", {
-            });
-
-            alert("GetTrade Test\n\n" + JSON.stringify(response7.data));
         };
         fetchData(); // Call the function on component load
       }, []); // Empty dependency array ensures it only runs once on load
