@@ -495,8 +495,11 @@ func (app *app) postRemoveItemFromTrade(w http.ResponseWriter, r *http.Request) 
 	w.Write([]byte("Item removed from trade"))
 }
 
-// Return all trades involving a user.
-// The user may be either User1 or User2.
+// Return trades involving a user. The user may be either User1 or User2.
+//
+// Takes a query parameter (optional):
+// status - all|current|past.
+// If the parameter is omitted or empty - same as all.
 func (app *app) getTrades(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
@@ -509,7 +512,14 @@ func (app *app) getTrades(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	trades, err := database.GetUserTrades(app.DB, user.Id)
+	tradeStatus, err := database.TradeStatusFromString(r.FormValue("status"))
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprintf("Invalid trade status: %v", err)))
+		return
+	}
+
+	trades, err := database.GetUserTrades(app.DB, user.Id, tradeStatus)
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		w.Write([]byte(fmt.Sprintf("Failed to get user trades: %v", err)))

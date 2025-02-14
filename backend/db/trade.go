@@ -303,12 +303,55 @@ SELECT ItemId
 	return err
 }
 
-func GetUserTrades(db *sql.DB, userId int64) ([]Trade, error) {
-	tradeQuery := `
+type TradeStatus = uint8
+
+const (
+	All TradeStatus = iota
+	Current
+	Past
+)
+
+func TradeStatusFromString(str string) (TradeStatus, error) {
+	if str == "all" || str == "" {
+		return All, nil
+	} else if str == "current" {
+		return Current, nil
+	} else if str == "past" {
+		return Past, nil
+	} else {
+		return All, fmt.Errorf("invalid trade status")
+	}
+}
+
+// Returns a query used to get trades with the specified status.
+func queryForTradeStatus(status TradeStatus) string {
+	if status == All {
+		return `
 SELECT TradeId
   FROM Trade
  WHERE User1Id = ? OR 
        User2Id = ?;`
+	} else if status == Current {
+		return `
+SELECT TradeId
+  FROM Trade
+ WHERE (User1Id = ? OR 
+        User2Id = ?) AND 
+       NOT (User1Accepted AND 
+            User2Accepted);`
+	} else /* if status == Past */ {
+		return `
+SELECT TradeId
+  FROM Trade
+ WHERE (User1Id = ? OR 
+        User2Id = ?) AND 
+       User1Accepted AND 
+       User2Accepted;`
+	}
+}
+
+func GetUserTrades(db *sql.DB, userId int64, status TradeStatus) ([]Trade, error) {
+	tradeQuery := queryForTradeStatus(status)
 
 	tradeRows, err := db.Query(tradeQuery, userId, userId)
 	if err != nil {
