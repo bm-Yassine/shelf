@@ -181,7 +181,7 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 // Adds an item to the database.
 //
 // Expects the following in the form body:
-// kindId, ownerId, shelf.
+// kindId, owner, shelf.
 //
 // Content-type: application/x-www-form-urlencoded.
 func (app *app) postCreateItem(w http.ResponseWriter, r *http.Request) {
@@ -195,18 +195,19 @@ func (app *app) postCreateItem(w http.ResponseWriter, r *http.Request) {
 	kindId, kindErr := strconv.ParseInt(r.FormValue("kindId"), 10, 64)
 	shelf, shelfErr := strconv.ParseUint(r.FormValue("shelf"), 10, 8)
 
-	owner := r.FormValue("owner")
-	ownerUser, err := database.GetUserByName(app.DB, owner)
-	if err != nil {
-		w.Write([]byte(fmt.Sprint(err)))
-		return
-	}
-
 	if kindErr != nil || shelfErr != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		w.Write([]byte("Errors:\n"))
-		w.Write([]byte(fmt.Sprintf("kindId  : %v\n", kindErr)))
-		w.Write([]byte(fmt.Sprintf("shelf   : %v\n", shelfErr)))
+		w.Write([]byte(fmt.Sprintf("kindId : %v\n", kindErr)))
+		w.Write([]byte(fmt.Sprintf("shelf  : %v\n", shelfErr)))
+		return
+	}
+
+	owner := r.FormValue("owner")
+	ownerUser, err := database.GetUserByName(app.DB, owner)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprint(err)))
 		return
 	}
 
@@ -288,23 +289,51 @@ func (app *app) postAddKindTag(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+// Begins a trade between 2 users.
+//
+// Expects the following in the form body:
+// user1, user2. Both are names (not ids).
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postBeginTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
-	err := r.ParseForm()
-	if err != nil {
+
+	user1Err := r.ParseForm()
+	if user1Err != nil {
 		w.Write([]byte("Error parsing post"))
 	}
-	user1 := r.FormValue("user1")
-	user2 := r.FormValue("user2")
-	log.Printf(user1)
-	log.Printf(user2)
 
-	//TODO
+	user1Name := r.FormValue("user1")
+	user2Name := r.FormValue("user2")
+
+	user1, user1Err := database.GetUserByName(app.DB, user1Name)
+	user2, user2Err := database.GetUserByName(app.DB, user2Name)
+
+	if user1Err != nil || user2Err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("user1 : %v\n", user1Err)))
+		w.Write([]byte(fmt.Sprintf("user2 : %v\n", user2Err)))
+		return
+	}
+
+	err := database.StartNewTrade(app.DB, user1.Id, user2.Id)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to start trade: %v", err)))
+		return
+	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Not implemented yet"))
+	w.Write([]byte("Trade began"))
 }
 
+// Accepts a trade for a user.
+//
+// Expects the following in the form body:
+// tradeId, userId.
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postAcceptTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 
@@ -313,21 +342,43 @@ func (app *app) postAcceptTrade(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Error parsing post"))
 	}
 
-	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
-	if err != nil {return}
-	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
-	if err != nil {return}
+	tradeId, tradeErr := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	userId, userErr := strconv.ParseInt(r.FormValue("userId"), 10, 64)
 
-	err = database.AcceptTrade(app.DB, tradeId, userId)
+	if tradeErr != nil || userErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
+		w.Write([]byte(fmt.Sprintf("userId  : %v\n", userErr)))
+		return
+	}
+
+	tradeCompleted, err := database.AcceptTrade(app.DB, tradeId, userId)
 	if err != nil {
-		w.Write([]byte("Failed to accept trade: "+err.Error()))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to accept trade: %v", err)))
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Trade accepted"))
+	if !tradeCompleted {
+		w.Write([]byte("Trade accepted"))
+	} else {
+		w.Write([]byte("Trade accepted and completed"))
+	}
 }
 
+// Unaccepts a trade for users.
+// Can unaccept for one or both users at once.
+//
+// Expects the following in the form body:
+//
+// tradeId,
+//
+// userId (optional) - if this is not present or empty, then the trade is unaccepted for both users.
+// Otherwise, for the specified user.
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postUnacceptTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 
@@ -335,44 +386,70 @@ func (app *app) postUnacceptTrade(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.Write([]byte("Error parsing post"))
 	}
-	/*uncomment when needed
-	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
-	if err != nil {return}
-	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
-	if err != nil {return}
-	*/
 
-	//TODO
-	//err = database.AcceptTrade(app.DB, tradeId, userId)
-	/*
-	if err != nil {
-		w.Write([]byte("Failed to unaccept trade: "+err.Error()))
+	userIdStr := r.FormValue("userId")
+	tradeId, tradeErr := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+
+	if tradeErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
 		return
 	}
-	*/
+
+	// if no userId then unaccept for both, else for the specifed user
+	if userIdStr == "" {
+		err = database.UnacceptTradeForBoth(app.DB, tradeId)
+	} else {
+		userId, userErr := strconv.ParseInt(userIdStr, 10, 64)
+		if userErr != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
+			return
+		}
+
+		err = database.UnacceptTrade(app.DB, tradeId, userId)
+	}
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to unaccept trade: %v", err)))
+		return
+	}
+
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Not implemented yet"))
-	//w.Write([]byte("Trade unaccepted"))
+	w.Write([]byte("Trade unaccepted"))
 }
 
+// Adds an item to a trade on a user's side.
+//
+// Expects the following in the form body:
+// tradeId, userId, itemId.
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postAddItemToTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
+
 	err := r.ParseForm()
 	if err != nil {
 		w.Write([]byte("Error parsing post"))
 	}
 
-	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
-	if err != nil {return}
-	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
-	if err != nil {return}
-	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
-	if err != nil {return}
+	tradeId, tradeErr := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	userId, userErr := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	itemId, itemErr := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
 
-	
-	err = database.AddOfferItemToTrade(app.DB, tradeId, itemId, userId)
+	if tradeErr != nil || userErr != nil || itemErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
+		w.Write([]byte(fmt.Sprintf("userId  : %v\n", userErr)))
+		w.Write([]byte(fmt.Sprintf("itemId  : %v\n", itemErr)))
+		return
+	}
+
+	err = database.AddItemToTrade(app.DB, tradeId, itemId, userId)
 	if err != nil {
-		w.Write([]byte("Failed to add item to trade: "+err.Error()))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to add item to trade: %v", err)))
 		return
 	}
 
@@ -380,78 +457,112 @@ func (app *app) postAddItemToTrade(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("Item added to trade"))
 }
 
+// Removes an item from a trade on a user's side.
+//
+// Expects the following in the form body:
+// tradeId, userId, itemId.
+//
+// Content-type: application/x-www-form-urlencoded.
 func (app *app) postRemoveItemFromTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
+
 	err := r.ParseForm()
 	if err != nil {
 		w.Write([]byte("Error parsing post"))
 	}
-	/* uncomment when needed
-	tradeId, err := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
-	if err != nil {return}
-	userId, err := strconv.ParseInt(r.FormValue("userId"), 10, 64)
-	if err != nil {return}
-	itemId, err := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
-	if err != nil {return}
-	*/
-	//TODO
-	//err = database.AddOfferItemToTrade(app.DB, tradeId, itemId, userId)
-	/*
-	if err != nil {
-		w.Write([]byte("Failed to remove item from trade: "+err.Error()))
+
+	tradeId, tradeErr := strconv.ParseInt(r.FormValue("tradeId"), 10, 64)
+	userId, userErr := strconv.ParseInt(r.FormValue("userId"), 10, 64)
+	itemId, itemErr := strconv.ParseInt(r.FormValue("itemId"), 10, 64)
+
+	if tradeErr != nil || userErr != nil || itemErr != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte("Errors:\n"))
+		w.Write([]byte(fmt.Sprintf("tradeId : %v\n", tradeErr)))
+		w.Write([]byte(fmt.Sprintf("userId  : %v\n", userErr)))
+		w.Write([]byte(fmt.Sprintf("itemId  : %v\n", itemErr)))
 		return
 	}
-		*/
+
+	err = database.RemoveItemFromTrade(app.DB, tradeId, itemId, userId)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to remove item from trade: %v", err)))
+		return
+	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Not implemented yet"))
-	//w.Write([]byte("Item removed from trade"))
+	w.Write([]byte("Item removed from trade"))
 }
 
-
-func (app *app) getTradeHistory(w http.ResponseWriter, r *http.Request) {
+// Return trades involving a user. The user may be either User1 or User2.
+//
+// Takes a query parameter (optional):
+// status - all|current|past.
+// If the parameter is omitted or empty - same as all.
+func (app *app) getTrades(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
 
 	userName := r.PathValue("name")
 	user, err := database.GetUserByName(app.DB, userName)
 	if err != nil {
-		w.Write([]byte(fmt.Sprint(err)))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to get user by name: %v", err)))
 		return
 	}
 
-	trades, err := database.GetUserTradeHistory(app.DB, user.Id)
+	tradeStatus, err := database.TradeStatusFromString(r.FormValue("status"))
 	if err != nil {
-		w.Write([]byte(fmt.Sprint(err)))
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprintf("Invalid trade status: %v", err)))
 		return
 	}
-	response, err := json.Marshal(trades)
+
+	trades, err := database.GetUserTrades(app.DB, user.Id, tradeStatus)
 	if err != nil {
-		w.Write([]byte(fmt.Sprint(err)))
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to get user trades: %v", err)))
 		return
 	}
+
+	tradesJson, err := json.Marshal(trades)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("JSON conversion had a stroke: %v", err)))
+		return
+	}
+
 	w.WriteHeader(http.StatusOK)
-	w.Write(response)
+	w.Write(tradesJson)
 }
 
-//This function should return info about the trade in a way that the frontend can use.
-/*
-	Returns:
-		user ids
-		user names
-		accept status
-		lists of items offered by both parties
-*/
+// Returns information about a trade.
 func (app *app) getTrade(w http.ResponseWriter, r *http.Request) {
 	prepareResponse(w)
 	w.Header().Set("Content-Type", "application/json")
 
-	id := r.PathValue("id")
-	log.Printf(id);
+	tradeId, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(fmt.Sprintf("id : %v\n", err)))
+		return
+	}
 
-	//TODO
+	trade, err := database.GetTradeById(app.DB, tradeId)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Couldn't get trade with specifed id: %v", err)))
+		return
+	}
+
+	tradeJson, err := json.Marshal(trade)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("JSON conversion had a stroke: %v", err)))
+		return
+	}
 
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("Not implemented yet"))
+	w.Write(tradeJson)
 }
-

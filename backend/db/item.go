@@ -154,21 +154,10 @@ SELECT Item.Shelf,
        User ON User.UserId = Item.OwnerId
  WHERE Item.ItemId = ?;`
 
-	var itemShelf Shelf
-	var itemKindId int64
-	var ownerId int64
-	var itemName string
-	var ownerName string
 	itemNameRow := db.QueryRow(nameQuery, itemId)
-	if err := itemNameRow.Scan(&itemShelf, &itemKindId, &ownerId, &itemName, &ownerName); err != nil {
+	if err := itemNameRow.Scan(&item.Shelf, &item.KindId, &item.OwnerId, &item.Name, &item.OwnerName); err != nil {
 		return fmt.Errorf("error while scanning item names: %v", err)
 	}
-
-	item.Shelf = itemShelf
-	item.KindId = itemKindId
-	item.OwnerId = ownerId
-	item.Name = itemName
-	item.OwnerName = ownerName
 
 	return nil
 }

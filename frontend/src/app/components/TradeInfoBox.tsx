@@ -1,0 +1,47 @@
+import React from "react";
+import { Link} from "react-router-dom";
+interface TradeProps {
+    id: number;
+    user1: string;
+    user2: string;
+    accept1: boolean;
+    accept2: boolean;
+    itemcnt1: number;
+    itemcnt2: number;
+  }
+
+function TradeInfoBox(props : TradeProps)
+{
+    const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex flex-col justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-4 sm:px-5";
+    const TextColor = "text-[var(--searchtext)] flex flex-row justify-between"
+
+    return(
+        <Link to={"/trade/" + props.id}>
+            <div className={WhiteBox}>
+                <div className= {TextColor}>
+                    <b style={{ fontSize: "1.5rem" }}>{props.user1}</b> 
+                    <b style={{ fontSize: "1.5rem" }}>{props.user2}</b>
+                </div>
+                <div className= {TextColor}>
+                    <h1>{props.accept1 ? "Accepted" : "Not Accepted"}</h1>
+                    <h1>{props.accept2 ? "Accepted" : "Not Accepted"}</h1>
+                </div>
+                <div className= {TextColor}>
+                    <h1>Items Offered: {props.itemcnt1} </h1>
+                    <h1>Items Offered: {props.itemcnt1}</h1>
+                </div>
+            </div>
+        </Link>
+    )
+}
+
+TradeInfoBox.defaultProps = {
+    id: -1,
+    user1: "",
+    user2: "",
+    accept1: false,
+    accept2: false,
+    itemcnt1: 0,
+    itemcnt2: 0,
+}
+export default TradeInfoBox;
