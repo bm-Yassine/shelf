@@ -16,6 +16,8 @@ func (app *app) routes() http.Handler {
 	// item display
 	router.HandleFunc("GET /user/{name}", app.getUser)
 	router.HandleFunc("GET /search", app.getSearch)
+	// item kinds
+	router.HandleFunc("GET /itemKinds", app.getItemKinds)
 	// item modification
 	router.HandleFunc("POST /createItem", app.postCreateItem)
 	router.HandleFunc("POST /deleteItem", app.postDeleteItem)

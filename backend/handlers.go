@@ -178,6 +178,29 @@ func (app *app) getSearch(w http.ResponseWriter, r *http.Request) {
 	w.Write(itemsJson)
 }
 
+// Returns all the item kinds in the database.
+func (app *app) getItemKinds(w http.ResponseWriter, _ *http.Request) {
+	prepareResponse(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	itemKinds, err := database.GetItemKinds(app.DB)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to get item kinds: %v", err)))
+		return
+	}
+
+	itemKindsJson, err := json.Marshal(itemKinds)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("JSON conversion had a stroke: %v", err)))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(itemKindsJson)
+}
+
 // Adds an item to the database.
 //
 // Expects the following in the form body:

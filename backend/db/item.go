@@ -272,3 +272,33 @@ func AddKindTagToItem(db *sql.DB, kindTagId int64, itemId int64) error {
 
 	return nil
 }
+
+type ItemKind struct {
+	Id   int64
+	Name string
+}
+
+// Returns all the item kinds in the database.
+func GetItemKinds(db *sql.DB) ([]ItemKind, error) {
+	itemKindsQuery := `
+SELECT ItemKindId,
+       Name
+  FROM ItemKind;`
+
+	itemKindsRows, err := db.Query(itemKindsQuery)
+	if err != nil {
+		return nil, fmt.Errorf("error with query: %v", err)
+	}
+	defer itemKindsRows.Close()
+
+	itemKinds := []ItemKind{}
+	for itemKindsRows.Next() {
+		var itemKind ItemKind
+		if itemKindsRows.Scan(&itemKind.Id, &itemKind.Name); err != nil {
+			return nil, fmt.Errorf("error while scanning item kinds: %v", err)
+		}
+		itemKinds = append(itemKinds, itemKind)
+	}
+
+	return itemKinds, nil
+}
