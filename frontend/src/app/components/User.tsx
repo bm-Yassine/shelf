@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Item from "./Item";
 import GridLayout from "react-grid-layout";
+import TradeInfoBox from "./TradeInfoBox";
 
 function User() {
     //Checks if user is already logged in.
@@ -12,6 +13,49 @@ function User() {
     const [userFound,setUserFound] = useState(true)
     const [Wishlist,setWishlist] = useState([{Name: "null", KindTags: [{Name: "Null"}]}])
     const [Offerlist,setOfferlist] = useState([{Name: "null", KindTags: [{Name: "Null"}]}])
+    const [Trades, setTrades] = useState([{
+                                          Id: -1, 
+                                          User1: 
+                                            {
+                                              Id: -1, 
+                                              Name: "null", 
+                                              Accepted: false, 
+                                              Items: 
+                                                [{
+                                                    Id: -1, 
+                                                    KindId: -1, 
+                                                    OwnerId: -1, 
+                                                    Shelf: 0,
+                                                    Name: "null",
+                                                    OwnerName: "null",
+                                                    KindTags:
+                                                    [{
+                                                      Id: -1,
+                                                      Name: "null"
+                                                    }]
+                                                }]
+                                              },
+                                          User2: 
+                                            {
+                                              Id: -1, 
+                                              Name: "null", 
+                                              Accepted: false, 
+                                              Items: 
+                                                [{
+                                                    Id: -1, 
+                                                    KindId: -1, 
+                                                    OwnerId: -1, 
+                                                    Shelf: 0,
+                                                    Name: "null",
+                                                    OwnerName: "null",
+                                                    KindTags:
+                                                    [{
+                                                      Id: -1,
+                                                      Name: "null"
+                                                    }]
+                                                }]
+                                              }
+                                          }])
 
     //Box look definition
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] text-sm sm:text-base"
@@ -40,10 +84,10 @@ function User() {
               setOfferlist(response2.data.Offerlist);
             }
 
-            const response3 = await axios.get("http://localhost:8080/tradeHistory/" + window.location.hash.substring(7) , {
+            const response3 = await axios.get("http://localhost:8080/trades/" + window.location.hash.substring(7) , {
             });
 
-            alert(JSON.stringify(response3.data));
+            setTrades(response3.data);
           } 
           catch (error) {
             console.error("Error fetching data:", error);
@@ -98,7 +142,17 @@ function User() {
                   Trade
                   </button>}
       
-                  <h1>TRADE HISTORY - COMING SOON</h1>
+                  <h1>TRADE HISTORY:</h1>
+                  <GridLayout className="layout" cols={1} rowHeight={150} width={1200}>
+                  {Trades.map((a, index) => (
+                      <div
+                      key={index}
+                      data-grid={{ x: 0, y: index, w: 1, h: 1, static: true }}
+                      >
+                      <TradeInfoBox id={a.Id} user1={a.User1.Name} user2={a.User2.Name} accept1={a.User1.Accepted} accept2={a.User2.Accepted} itemcnt1={a.User1.Items.length} itemcnt2={a.User2.Items.length}/>
+                      </div>
+                  ))}
+                  </GridLayout>
                 </main>
           );
         }

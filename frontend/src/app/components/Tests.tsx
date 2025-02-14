@@ -35,7 +35,7 @@ function Tests() {
                 }
             });
             alert("AddItemToTrade Test\n\n" + response2.data);
-
+            /*
             const response7 = await axios
             .post("http://localhost:8080/removeItemFromTrade", "tradeId=" + 1 + "&userId=" + 1 + "&itemId=" + 5,
                 {
@@ -45,15 +45,16 @@ function Tests() {
                 }
             });
             alert("RemoveItemFromTrade Test\n\n" + response7.data);
+            */
 
-            const response5 = await axios.get("http://localhost:8080/tradeHistory/Pararos" , {
+            const response5 = await axios.get("http://localhost:8080/trades/Pararos" , {
             });
             alert("TradeHistory Test\n\n" + JSON.stringify(response5.data));
           } catch (error) {
             console.error("Error fetching data:", error);
             alert("An error occurred while fetching data.");
           }
-
+          
           const response6 = await axios
             .post("http://localhost:8080/beginTrade", "user1=Pararos&user2=TheRetard" ,
                 {
