@@ -22,7 +22,7 @@ function Shelf() {
 
     useEffect(() => {
         const fetchData = async () => {
-            setInterval(()=>RecheckShelf(), 1)
+            RecheckShelf()
             setReady(true);
         };
         fetchData(); // Call the function on component load
@@ -65,6 +65,7 @@ function Shelf() {
                   'Content-Type': 'application/x-www-form-urlencoded',
                 }
             });
+            RecheckShelf()
     }
 
     if (ready) {
@@ -83,7 +84,7 @@ function Shelf() {
                                 key={index}
                                 data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                             >
-                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} />
+                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} refresh={RecheckShelf}/>
                             </div>
                         ))}
                     </GridLayout>
@@ -95,7 +96,7 @@ function Shelf() {
                                 key={index}
                                 data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                             >
-                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} />
+                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} refresh={RecheckShelf}/>
                             </div>
                         ))}
                     </GridLayout>

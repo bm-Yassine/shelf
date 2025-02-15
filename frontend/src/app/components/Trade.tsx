@@ -68,7 +68,8 @@ function Trade() {
               {
                 setUn("You are not logged in.")
               }
-              setInterval(()=>RefreshTrade(), 1)
+              RefreshTrade()
+              setInterval(()=>RefreshTrade(), 5000)
             setReady(true);
           } catch (error) {
             console.error("Error fetching data:", error);
@@ -107,6 +108,7 @@ function Trade() {
         alert("An error occurred while fetching data.");
       }
     }
+    
     //Accepts trade - user determines whether its user1 or user2 accepting
     function AcceptTrade(user: number)
     {
@@ -138,6 +140,7 @@ function Trade() {
         console.error("Error fetching data:", error);
         alert("An error occurred while fetching data.");
       }
+      RefreshTrade()
     }
     //Unaccepts trade - user determines whether its user1 or user2 unaccepting
     function UnacceptTrade(user: number)
@@ -170,6 +173,7 @@ function Trade() {
         console.error("Error fetching data:", error);
         alert("An error occurred while fetching data.");
       }
+      RefreshTrade()
     }
     //Adds item to trade, item is the id of the item to be added
     function AddItemToTrade(item: number)
@@ -201,6 +205,7 @@ function Trade() {
         console.error("Error fetching data:", error);
         alert("An error occurred while fetching data.");
       }
+      RefreshTrade()
     }
     //Removes item from trade, item is the id of the item to be removed
     function RemoveItemFromTrade(item: number)
@@ -232,6 +237,7 @@ function Trade() {
         console.error("Error fetching data:", error);
         alert("An error occurred while fetching data.");
       }
+      RefreshTrade()
     }
 
     if(ready)

@@ -8,6 +8,7 @@ function Navbar() {
     const [isDark, setIsDark] = useState(false);
     const [query,setQuery] = useState("");
     const [loggedIn, setLoggedIn] = useState(false);
+    const [savedPath, setSavedPath] = useState("null")
 
     const navigate = useNavigate(); 
     const navStyles = {
@@ -23,7 +24,7 @@ function Navbar() {
 
     //Runs on reload
     useEffect(() => {
-            setInterval(()=>RecheckLogin(), 1)
+            setInterval(()=>RecheckLogin(), 1000)//Only calls backend on link change now.
             if(Cookies.get("DarkMode") == "true")
             {
                 setIsDark(true);
@@ -122,23 +123,27 @@ function Navbar() {
 
     function RecheckLogin()
     {
-        axios
-        .get("http://localhost:8080/auth",{
-          withCredentials: true,
-        })
-        .then((response) => {
-          if(response.data == "Cookie not found")
-          {
-            setLoggedIn(false)
-          }
-          else
-          {
-            setLoggedIn(true)
-          }
-        })
-        .catch((error) => {
-          console.error("Error fetching data:", error);
-        });
+        if(window.location.hash != savedPath)
+        {
+          setSavedPath(window.location.hash);
+          axios
+          .get("http://localhost:8080/auth",{
+            withCredentials: true,
+          })
+          .then((response) => {
+            if(response.data == "Cookie not found")
+            {
+              setLoggedIn(false)
+            }
+            else
+            {
+              setLoggedIn(true)
+            }
+          })
+          .catch((error) => {
+            console.error("Error fetching data:", error);
+          });
+      }
     }
 
     return (
