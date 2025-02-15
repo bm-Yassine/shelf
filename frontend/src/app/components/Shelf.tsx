@@ -22,7 +22,7 @@ function Shelf() {
 
     useEffect(() => {
         const fetchData = async () => {
-            setInterval(()=>RecheckShelf(), 100)
+            setInterval(()=>RecheckShelf(), 1)
             setReady(true);
         };
         fetchData(); // Call the function on component load

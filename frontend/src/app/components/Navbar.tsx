@@ -23,7 +23,7 @@ function Navbar() {
 
     //Runs on reload
     useEffect(() => {
-            setInterval(()=>RecheckLogin(), 100)
+            setInterval(()=>RecheckLogin(), 1)
             if(Cookies.get("DarkMode") == "true")
             {
                 setIsDark(true);
