@@ -22,9 +22,9 @@ function Navbar() {
         searchBar: "rounded-full h-[40px] bg-[var(--c-80)] pl-[15px] flex-center border-none text-[var(--searchtext)] text-sm w-96",
     };
 
+    RecheckLogin()
     //Runs on reload
     useEffect(() => {
-            setInterval(()=>RecheckLogin(), 1000)//Only calls backend on link change now.
             if(Cookies.get("DarkMode") == "true")
             {
                 setIsDark(true);
