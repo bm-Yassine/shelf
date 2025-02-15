@@ -15,13 +15,20 @@ function Shelf() {
     const [Wishlist, setWishlist] = useState([{Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
     const [Offerlist, setOfferlist] = useState([{ Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
 
-    
-    const [itemToAdd, setItemToAdd] = useState(-1);
+    const [itemKinds, setItemKinds] = useState([{Id: -1, Name: "null"}])
+
 
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] text-sm sm:text-base  h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
 
     useEffect(() => {
         const fetchData = async () => {
+            try{
+            const response = await axios.get("http://localhost:8080/itemKinds",{})
+            setItemKinds(response.data);
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                alert("An error occurred while fetching data.");
+            }
             RecheckShelf()
             setReady(true);
         };
@@ -50,22 +57,17 @@ function Shelf() {
     }
 
     //Inputs:
-    //itemToAdd - the id of the itemKind to add. Idk how to get a list of itemKinds so for now just allow the user to type the id directly
+    //id - id of item to add
     //list - 0 = wishlist / 1 = offerlist       other numbers are invalid
-    function AddToShelf(list: number)
+    function AddToShelf(id: number, list: number)
     {
-        if(itemToAdd < 1 || list < 0 || list > 1)
-        {
-            alert("Invalid item parameters");
-            return;
-        }
-        axios.post("http://localhost:8080/createItem", "owner=" + un +"&kindId=" + itemToAdd + "&shelf=" + list,
+        axios.post("http://localhost:8080/createItem", "owner=" + un +"&kindId=" + id + "&shelf=" + list,
                 {
                 headers: {
                   'Content-Type': 'application/x-www-form-urlencoded',
                 }
             });
-            RecheckShelf()
+        setTimeout(RecheckShelf,100)
     }
 
     if (ready) {
@@ -100,7 +102,18 @@ function Shelf() {
                             </div>
                         ))}
                     </GridLayout>
-                    
+                    <div>
+                        ADD TO WISHLIST
+                        {itemKinds.map((a,index) =>(
+                            <button key={index} onClick={()=>{AddToShelf(a.Id, 0)}}>{a.Name}</button>
+                        ))}
+                    </div>
+                    <div>
+                        ADD TO OFFERLIST
+                        {itemKinds.map((a,index) =>(
+                            <button key={index} onClick={()=>{AddToShelf(a.Id, 1)}}>{a.Name}</button>
+                        ))}
+                    </div>
                 </main>
             );
         }

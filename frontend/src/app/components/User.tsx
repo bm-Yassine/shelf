@@ -72,8 +72,7 @@ function User() {
           
          
             
-            const response2 = await axios.get("http://localhost:8080/user/" + window.location.hash.substring(7) , {
-            });
+            const response2 = await axios.get("http://localhost:8080/user/" + window.location.hash.substring(7) , {});
             if(JSON.stringify(response2.data).substring(0,7) == "no user")
             {
               setUserFound(false);

@@ -28,7 +28,7 @@ function ShelfItem(props: ItemProps) {
             console.error("Error fetching data:", error);
             alert("An error occurred while fetching data.");
           }
-          props.refresh()
+          setTimeout(props.refresh,100)
     }
 
     const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-4 sm:px-5";
