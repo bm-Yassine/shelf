@@ -286,22 +286,35 @@ SELECT ItemId
  WHERE OwnerId = ? AND 
        TradeId = ?;`
 
-	var itemIdForValidation int64
-	row := db.QueryRow(validateItemCommand, ownerId, tradeId)
-	if err := row.Scan(&itemIdForValidation); err != nil {
-		if err == sql.ErrNoRows {
-			return fmt.Errorf("item does not exist")
-		}
-		return err
+	rows, err := db.Query(validateItemCommand, ownerId, tradeId)
+	if err != nil {
+		return fmt.Errorf("error with query: %v", err)
 	}
 
-	if itemIdForValidation != itemId {
+	isIdValid := false
+	for rows.Next() {
+		var itemIdForValidation int64
+		if err := rows.Scan(&itemIdForValidation); err != nil {
+			return fmt.Errorf("error while scanning: %v", err)
+		}
+
+		if itemIdForValidation == itemId {
+			isIdValid = true
+			break
+		}
+	}
+
+	if !isIdValid {
 		return fmt.Errorf("item does not belong to the user or the trade")
 	}
 
+	// this little fucker
+	// SQLITE_BUSY
+	rows.Close()
+
 	removeItemFromTradeCommand := `UPDATE Item SET TradeId = NULL WHERE ItemId = ?;`
 
-	_, err := db.Exec(removeItemFromTradeCommand, itemId)
+	_, err = db.Exec(removeItemFromTradeCommand, itemId)
 	return err
 }
 
