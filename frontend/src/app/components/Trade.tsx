@@ -69,7 +69,6 @@ function Trade() {
                 setUn("You are not logged in.")
               }
               RefreshTrade()
-              setInterval(()=>RefreshTrade(), 5000)
             setReady(true);
           } catch (error) {
             console.error("Error fetching data:", error);
