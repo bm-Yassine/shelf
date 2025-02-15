@@ -6,7 +6,9 @@ function Trade() {
     //Checks if user is already logged in.
     const [un,setUn] = useState("null")
     const [ready,setReady] = useState(false)
+    //Contains the offerlist of the currently logged in user
     const [Offerlist, setOfferlist] = useState([{ Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
+    //Contains info about trade
     const [Trade, setTrade] = useState({
                                               Id: -1, 
                                               User1: 
@@ -52,7 +54,6 @@ function Trade() {
                                               })
 
 
-
     useEffect(() => {
         const fetchData = async () => {
           try {
@@ -77,28 +78,36 @@ function Trade() {
         fetchData(); // Call the function on component load
       }, []); // Empty dependency array ensures it only runs once on load
 
+    //Refreshes data automatically
     function RefreshTrade()
     {
-      axios.get("http://localhost:8080/trade/" + window.location.hash.substring(8), {})
-      .then((response)=>{
-        setTrade(response.data)
-      });
-      axios.get("http://localhost:8080/auth", {
-        withCredentials: true,
-      })
-      .then((response) =>{
-        if(response.data != "Cookie not found")
-          {
-        axios.get("http://localhost:8080/user/" + response.data.substring(22), {})
-        .then((response2)=>{
-          if(JSON.stringify(response2.data).substring(1,8) != "no user")
-          {
-            setOfferlist(response2.data.Offerlist)
-          }
+      try
+      {
+        axios.get("http://localhost:8080/trade/" + window.location.hash.substring(8), {})
+        .then((response)=>{
+          setTrade(response.data)
         });
-      }});
+        axios.get("http://localhost:8080/auth", {
+          withCredentials: true,
+        })
+        .then((response) =>{
+          if(response.data != "Cookie not found")
+            {
+          axios.get("http://localhost:8080/user/" + response.data.substring(22), {})
+          .then((response2)=>{
+            if(JSON.stringify(response2.data).substring(1,8) != "no user")
+            {
+              setOfferlist(response2.data.Offerlist)
+            }
+          });
+        }});
+      }
+      catch (error) {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      }
     }
-
+    //Accepts trade - user determines whether its user1 or user2 accepting
     function AcceptTrade(user: number)
     {
       var userId = -1;
@@ -114,6 +123,7 @@ function Trade() {
       {
         alert("Invalid user number. Cannot accept trade");
       }
+      try{
       axios.post("http://localhost:8080/acceptTrade", "tradeId=" + Trade.Id + "&userId=" + userId,
                 {
                 withCredentials: true,
@@ -121,10 +131,15 @@ function Trade() {
                   'Content-Type': 'application/x-www-form-urlencoded',
                 }
             }).then((response)=>{
-              alert(response.data);
+              //alert(response.data);
             });
+      }
+      catch (error) {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      }
     }
-
+    //Unaccepts trade - user determines whether its user1 or user2 unaccepting
     function UnacceptTrade(user: number)
     {
       var userId = -1;
@@ -140,54 +155,167 @@ function Trade() {
       {
         alert("Invalid user number. Cannot unaccept trade");
       }
-      axios.post("http://localhost:8080/unacceptTrade", "tradeId=" + Trade.Id + "&userId=" + userId,
+      try{
+        axios.post("http://localhost:8080/unacceptTrade", "tradeId=" + Trade.Id + "&userId=" + userId,
                 {
                 withCredentials: true,
                 headers: {
                   'Content-Type': 'application/x-www-form-urlencoded',
                 }
             }).then((response)=>{
-              alert(response.data);
+              //alert(response.data);
             });
+          }
+      catch (error) {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      }
     }
-
-
+    //Adds item to trade, item is the id of the item to be added
+    function AddItemToTrade(item: number)
+    {
+      var userId = -1;
+      if(un == Trade.User1.Name)
+      {
+        userId = Trade.User1.Id
+      }
+      else if(un == Trade.User2.Name)
+      {
+        userId = Trade.User2.Id
+      }
+      else
+      {
+        alert("Invalid user")
+        return;
+      }
+      try{
+        axios.post("http://localhost:8080/addItemToTrade", "tradeId=" + Trade.Id + "&userId=" + userId + "&itemId=" + item,
+                  {
+                  withCredentials: true,
+                  headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                  }
+            });
+          }
+      catch (error) {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      }
+    }
+    //Removes item from trade, item is the id of the item to be removed
+    function RemoveItemFromTrade(item: number)
+    {
+      var userId = -1;
+      if(un == Trade.User1.Name)
+      {
+        userId = Trade.User1.Id
+      }
+      else if(un == Trade.User2.Name)
+      {
+        userId = Trade.User2.Id
+      }
+      else
+      {
+        alert("Invalid user")
+        return;
+      }
+      try{
+      axios.post("http://localhost:8080/removeItemFromTrade", "tradeId=" + Trade.Id + "&userId=" + userId + "&itemId=" + item,
+                {
+                withCredentials: true,
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            });
+          }
+      catch (error) {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      }
+    }
 
     if(ready)
     {
-    return (
-          <main>
-          <h1 
-            style={{ fontSize: "10rem" }}>
-            <b>{un}</b>
-        </h1>
-        <h1>Id: {Trade.Id}</h1>
-        <h1>{Trade.User1.Name} {Trade.User2.Name}</h1>
-        <h1>{Trade.User1.Accepted ? "Yes" : "No"} {Trade.User2.Accepted  ? "Yes" : "No"}</h1>
-        <div>
-          <button onClick={()=>{AcceptTrade(1)}}>Accept Trade for user 1 </button>
-          <button onClick={()=>{AcceptTrade(2)}}>Accept Trade for user 2 </button>
-          <button onClick={()=>{UnacceptTrade(1)}}>Unaccept Trade for user 1</button>
-          <button onClick={()=>{UnacceptTrade(2)}}>Unaccept Trade for user 2</button>
-        </div>
-        <b>Offerlist:</b>
-        <div>
-          {Offerlist.filter(a => //This is just to display items in offerlist that aren't in trade.
-            !Trade.User1.Items.some(item => item.Id === a.Id)
-          ).map((key, id) => {
-            return <h1 key={id}>{key.Name}</h1>;
-          })}
-        </div>
-        <b>Items1:</b>
-        <div>{Trade.User1.Items.map((a,index) => (
-          <h1 key={index}>{index}: {a.Name}</h1>
-        ))}</div>
-        <b>Items2:</b>
-        <div>{Trade.User2.Items.map((a,index) => (
-          <h1 key={index}>{index}: {a.Name}</h1>
-        ))}</div>
-        </main>
-    );
+      if(Trade.User1.Accepted && Trade.User2.Accepted)
+      {
+        //Trade finished - just display the data
+      return (
+        <main>
+            <h1 
+              style={{ fontSize: "10rem" }}>
+              <b>{un}</b>
+          </h1>
+          <h1>Id: {Trade.Id}</h1>
+          <h1>{Trade.User1.Name} {Trade.User2.Name}</h1>
+          <h1>{Trade.User1.Accepted ? "Yes" : "No"} {Trade.User2.Accepted  ? "Yes" : "No"}</h1>
+
+          <b>Items1:</b>
+          <div>{Trade.User1.Items.map((a,index) => (
+            <h1 key={index}>{index}: {a.Name}</h1>
+          ))}</div>
+
+          <b>Items2:</b>
+          <div>{Trade.User2.Items.map((a,index) => (
+            <h1 key={index}>{index}: {a.Name}</h1>
+          ))}</div>
+
+          <b style={{ fontSize: "10rem" }}>TRADE FINISHED</b>
+          </main>
+      );
+      }
+      else
+      {
+      return (
+        //Trade in progress - controlls
+            <main>
+            <h1 
+              style={{ fontSize: "10rem" }}>
+              <b>{un}</b>
+          </h1>
+          <h1>Id: {Trade.Id}</h1>
+          <h1>{Trade.User1.Name} {Trade.User2.Name}</h1>
+          <h1>{Trade.User1.Accepted ? "Yes" : "No"} {Trade.User2.Accepted  ? "Yes" : "No"}</h1>
+          <div>
+            <button onClick={()=>{AcceptTrade(1)}}>Accept Trade for user 1 </button>
+            <button onClick={()=>{AcceptTrade(2)}}>Accept Trade for user 2 </button>
+            <button onClick={()=>{UnacceptTrade(1)}}>Unaccept Trade for user 1</button>
+            <button onClick={()=>{UnacceptTrade(2)}}>Unaccept Trade for user 2</button>
+          </div>
+
+          {un == Trade.User1.Name || un == Trade.User2.Name ? //Offerlist is only displayed if you're part of the trade
+            <div>
+            <b>Offerlist:</b>
+              <div>
+                {Offerlist.filter(a => //This is just to display items in offerlist that aren't in trade.
+                  un != "You are not logged in." ?
+                  un == Trade.User1.Name ?
+                  !Trade.User1.Items.some(item => item.Id === a.Id) :
+                  !Trade.User2.Items.some(item => item.Id === a.Id)
+                  : false
+                ).map((key, id) => {
+                  return <button onClick={()=>{AddItemToTrade(key.Id)}}key={id}>{key.Name}</button>;
+                })}
+              </div>
+            </div>
+          : <></>
+        }
+
+          <b>Items1:</b>
+          <div>{Trade.User1.Items.map((a,index) => ( //If the current user is User1 then we allow them to remove item from trade.
+            un == Trade.User1.Name ? 
+            <h1 key={index}><button onClick={()=>{RemoveItemFromTrade(a.Id)}}>{index}: {a.Name}</button></h1>:
+            <h1 key={index}>{index}: {a.Name}</h1>
+          ))}</div>
+
+          <b>Items2:</b>
+          <div>{Trade.User2.Items.map((a,index) => ( //If the current user is User2 then we allow them to remove item from trade.
+            un == Trade.User2.Name ? 
+            <h1 key={index}><button onClick={()=>{RemoveItemFromTrade(a.Id)}}>{index}: {a.Name}</button></h1>:
+            <h1 key={index}>{index}: {a.Name}</h1>
+          ))}</div>
+          </main>
+      );
+    }
   }
 };
 

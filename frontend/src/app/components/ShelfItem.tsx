@@ -14,6 +14,7 @@ function ShelfItem(props: ItemProps) {
 
     function DeleteThis()
     {
+        try{
         axios.post("http://localhost:8080/deleteItem", "itemId=" + props.id,
                 {
                 withCredentials: true,
@@ -21,6 +22,11 @@ function ShelfItem(props: ItemProps) {
                   'Content-Type': 'application/x-www-form-urlencoded',
                 }
             });
+        }
+        catch (error) {
+            console.error("Error fetching data:", error);
+            alert("An error occurred while fetching data.");
+          }
     }
 
     const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-4 sm:px-5";
