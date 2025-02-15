@@ -253,7 +253,6 @@ function Trade() {
           <h1>Id: {Trade.Id}</h1>
           <h1>{Trade.User1.Name} {Trade.User2.Name}</h1>
           <h1>{Trade.User1.Accepted ? "Yes" : "No"} {Trade.User2.Accepted  ? "Yes" : "No"}</h1>
-
           <b>Items1:</b>
           <div>{Trade.User1.Items.map((a,index) => (
             <h1 key={index}>{index}: {a.Name}</h1>
@@ -277,6 +276,7 @@ function Trade() {
               style={{ fontSize: "10rem" }}>
               <b>{un}</b>
           </h1>
+          <b><button onClick={RefreshTrade}>Refresh</button></b>
           <h1>Id: {Trade.Id}</h1>
           <h1>{Trade.User1.Name} {Trade.User2.Name}</h1>
           <h1>{Trade.User1.Accepted ? "Yes" : "No"} {Trade.User2.Accepted  ? "Yes" : "No"}</h1>
