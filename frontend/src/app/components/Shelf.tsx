@@ -102,18 +102,34 @@ function Shelf() {
                             </div>
                         ))}
                     </GridLayout>
-                    <div>
-                        ADD TO WISHLIST
-                        {itemKinds.map((a,index) =>(
-                            <button key={index} onClick={()=>{AddToShelf(a.Id, 0)}}>{a.Name}</button>
-                        ))}
+                    <div className="mt-4">
+                        <h2 className="text-xl font-bold mb-2">ADD TO WISHLIST</h2>
+                        <div className="flex flex-wrap gap-3">
+                            {itemKinds.map((a, index) => (
+                                <button
+                                    key={index}
+                                    onClick={() => AddToShelf(a.Id, 0)}
+                                    className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition">
+                                    {a.Name}
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                    <div>
-                        ADD TO OFFERLIST
-                        {itemKinds.map((a,index) =>(
-                            <button key={index} onClick={()=>{AddToShelf(a.Id, 1)}}>{a.Name}</button>
-                        ))}
+
+                    <div className="mt-4">
+                        <h2 className="text-xl font-bold mb-2">ADD TO OFFERLIST</h2>
+                        <div className="flex flex-wrap gap-3">
+                            {itemKinds.map((a, index) => (
+                                <button
+                                    key={index}
+                                    onClick={() => AddToShelf(a.Id, 1)}
+                                    className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition">
+                                    {a.Name}
+                                </button>
+                            ))}
+                        </div>
                     </div>
+
                 </main>
             );
         }
