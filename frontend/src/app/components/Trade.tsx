@@ -204,7 +204,7 @@ function Trade() {
         console.error("Error fetching data:", error);
         alert("An error occurred while fetching data.");
       }
-      setTimeout(RefreshTrade,100)
+      setTimeout(UnacceptTradeForBoth,100)
     }
     //Removes item from trade, item is the id of the item to be removed
     function RemoveItemFromTrade(item: number)
@@ -232,6 +232,37 @@ function Trade() {
                 }
             });
           }
+      catch (error) {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      }
+      setTimeout(UnacceptTradeForBoth,100)
+    }
+
+    function UnacceptTradeForBoth()
+    {
+      try{
+        if(Trade.User1.Accepted)
+        {
+          axios.post("http://localhost:8080/unacceptTrade", "tradeId=" + Trade.Id + "&userId=" + Trade.User1.Id,
+                  {
+                  withCredentials: true,
+                  headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                  }
+              })
+        }
+        if(Trade.User2.Accepted)
+        {
+          axios.post("http://localhost:8080/unacceptTrade", "tradeId=" + Trade.Id + "&userId=" + Trade.User2.Id,
+                {
+                withCredentials: true,
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            })
+          } 
+      }
       catch (error) {
         console.error("Error fetching data:", error);
         alert("An error occurred while fetching data.");

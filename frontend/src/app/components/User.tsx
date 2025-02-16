@@ -184,11 +184,11 @@ function User() {
       
                   <h1>TRADE HISTORY:</h1>
                   {Trades != null ? 
-                    <GridLayout className="layout" cols={1} rowHeight={150} width={1200}>
+                    <GridLayout className="layout" cols={2} rowHeight={150} width={1200}>
                     {Trades.map((a, index) => (
                         <div
                         key={index}
-                        data-grid={{ x: 0, y: index, w: 1, h: 1, static: true }}
+                        data-grid={{ x: index % 2, y: Math.floor(index/2), w: 1, h: 1, static: true }}
                         >
                         <TradeInfoBox id={a.Id} user1={a.User1.Name} user2={a.User2.Name} accept1={a.User1.Accepted} accept2={a.User2.Accepted} itemcnt1={a.User1.Items.length} itemcnt2={a.User2.Items.length}/>
                         </div>

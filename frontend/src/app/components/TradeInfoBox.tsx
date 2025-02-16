@@ -14,7 +14,8 @@ function TradeInfoBox(props : TradeProps)
 {
     const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex flex-col justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-4 sm:px-5";
     const TextColor = "text-[var(--searchtext)] flex flex-row justify-between"
-
+    const AcceptedBox = "bg-[var(--accept)] rounded-2xl border-4 border-solid border-foreground sm:px-5 text-[var(--foreground)]";
+    const NotacceptedBox = "bg-[var(--notaccept)] rounded-2xl border-4 border-solid border-foreground sm:px-5 text-[var(--foreground)]";
     return(
         <Link to={"/trade/" + props.id}>
             <div className={WhiteBox}>
@@ -23,8 +24,8 @@ function TradeInfoBox(props : TradeProps)
                     <b style={{ fontSize: "1.5rem" }}>{props.user2}</b>
                 </div>
                 <div className= {TextColor}>
-                    <h1>{props.accept1 ? "Accepted" : "Not Accepted"}</h1>
-                    <h1>{props.accept2 ? "Accepted" : "Not Accepted"}</h1>
+                    <div>{props.accept1 ? <b className= {AcceptedBox}>Accepted</b> : <b className= {NotacceptedBox}>Not Accepted</b>}</div>
+                    <div>{props.accept2 ? <b className= {AcceptedBox}>Accepted</b> : <b className= {NotacceptedBox}>Not Accepted</b>}</div>
                 </div>
                 <div className= {TextColor}>
                     <h1>Items Offered: {props.itemcnt1} </h1>
