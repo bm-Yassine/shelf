@@ -17,8 +17,7 @@ function Shelf() {
 
     const [itemKinds, setItemKinds] = useState([{ Id: -1, Name: "null" }])
 
-    const [selectedWishlistItem, setSelectedWishlistItem] = useState<number | null>(null);
-    const [selectedOfferlistItem, setSelectedOfferlistItem] = useState<number | null>(null);
+    const [selectedItem, setSelectedItem] = useState<number | null>(null);
 
 
 
@@ -108,12 +107,12 @@ function Shelf() {
                     </GridLayout>
 
                     <div className="mt-4">
-                        <h2 className="text-xl font-bold mb-2">ADD TO WISHLIST</h2>
+                        <h2 className="text-xl font-bold mb-2">ADD ITEM</h2>
                         <div className="flex gap-3 items-center">
                             <select
                                 className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black"
-                                value={selectedWishlistItem || ""}
-                                onChange={(e) => setSelectedWishlistItem(parseInt(e.target.value))}
+                                value={selectedItem || ""}
+                                onChange={(e) => setSelectedItem(parseInt(e.target.value))}
                             >
                                 <option value="" disabled>Select an item</option>
                                 {itemKinds.map((a) => (
@@ -121,32 +120,16 @@ function Shelf() {
                                 ))}
                             </select>
                             <button
-                                onClick={() => selectedWishlistItem && AddToShelf(selectedWishlistItem, 0)}
+                                onClick={() => selectedItem && AddToShelf(selectedItem, 0)}
                                 className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition"
                             >
-                                Add
+                                Add To Wishlist
                             </button>
-                        </div>
-                    </div>
-
-                    <div className="mt-4">
-                        <h2 className="text-xl font-bold mb-2">ADD TO OFFERLIST</h2>
-                        <div className="flex gap-3 items-center">
-                            <select
-                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black"
-                                value={selectedOfferlistItem || ""}
-                                onChange={(e) => setSelectedOfferlistItem(parseInt(e.target.value))}
-                            >
-                                <option value="" disabled>Select an item</option>
-                                {itemKinds.map((a) => (
-                                    <option key={a.Id} value={a.Id}>{a.Name}</option>
-                                ))}
-                            </select>
                             <button
-                                onClick={() => selectedOfferlistItem && AddToShelf(selectedOfferlistItem, 1)}
+                                onClick={() => selectedItem && AddToShelf(selectedItem, 1)}
                                 className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition"
                             >
-                                Add
+                                Add To Offerlist
                             </button>
                         </div>
                     </div>
