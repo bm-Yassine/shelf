@@ -34,7 +34,7 @@ type KindTag struct {
 	Name string
 }
 
-// Gets all items with names (taken from ItemKind) starting with `name`.
+// Gets all free items with names (taken from ItemKind) starting with `name`.
 func GetItemsWithNameStartingWith(db *sql.DB, name string) ([]Item, error) {
 	// NOTE: this function is probably unoptimized due to reuse of getItemsFromItemIds
 
@@ -44,7 +44,7 @@ SELECT Item.ItemId,
        User.Name
   FROM ItemKind
        JOIN
-       Item ON ItemKind.ItemKindId = Item.ItemKindId
+       FreeItem AS Item ON ItemKind.ItemKindId = Item.ItemKindId
        JOIN
        User ON User.UserId = Item.OwnerId
  WHERE ItemKind.Name LIKE ?
@@ -76,12 +76,12 @@ SELECT Item.ItemId,
 	return getItemsFromItemIds(db, itemIds)
 }
 
-// Gets the ids of a user's items on the specifed shelf.
+// Gets the ids of a user's actual items on the specifed shelf.
 func getUserItemIds(db *sql.DB, userId int64, shelf Shelf) ([]int64, error) {
 	// retrieve all item ids
 	itemIdQuery := `
 SELECT Item.ItemId
-  FROM Item
+  FROM ActualItem AS Item
        JOIN
        User ON Item.OwnerId = User.UserId
  WHERE Item.Shelf = ? AND
@@ -101,39 +101,6 @@ SELECT Item.ItemId
 			return nil, fmt.Errorf("error while scanning item ids: %v", err)
 		}
 		itemIds = append(itemIds, id)
-	}
-
-	return itemIds, nil
-}
-
-// Gets ids of all items with the given KindTag.
-func getItemIdsWithKindTag(db *sql.DB, kindTagId int64) ([]int64, error) {
-	itemIdQuery := `
-SELECT Item.ItemId
-  FROM Item
-       JOIN
-       ItemKind ON ItemKind.ItemKindId = Item.ItemKindId
-       JOIN
-       ItemKindTagRel ON ItemKindTagRel.ItemKindId = ItemKind.ItemKindId
-       JOIN
-       KindTag ON KindTag.KindTagId = ItemKindTagRel.KindTagId
- WHERE KindTag.KindTagId = ?;`
-
-	itemIdRows, err := db.Query(itemIdQuery, kindTagId)
-	if err != nil {
-		return nil, fmt.Errorf("error with query: %v", err)
-	}
-	defer itemIdRows.Close()
-
-	itemIds := []int64{}
-
-	for itemIdRows.Next() {
-		var itemId int64
-
-		if err := itemIdRows.Scan(&itemId); err != nil {
-			return nil, fmt.Errorf("error while scanning item ids: %v", err)
-		}
-		itemIds = append(itemIds, itemId)
 	}
 
 	return itemIds, nil
