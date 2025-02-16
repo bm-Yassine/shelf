@@ -15,7 +15,11 @@ function Shelf() {
     const [Wishlist, setWishlist] = useState([{Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
     const [Offerlist, setOfferlist] = useState([{ Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
 
-    const [itemKinds, setItemKinds] = useState([{Id: -1, Name: "null"}])
+    const [itemKinds, setItemKinds] = useState([{ Id: -1, Name: "null" }])
+
+    const [selectedWishlistItem, setSelectedWishlistItem] = useState<number | null>(null);
+    const [selectedOfferlistItem, setSelectedOfferlistItem] = useState<number | null>(null);
+
 
 
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] text-sm sm:text-base  h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
@@ -102,33 +106,51 @@ function Shelf() {
                             </div>
                         ))}
                     </GridLayout>
+
                     <div className="mt-4">
                         <h2 className="text-xl font-bold mb-2">ADD TO WISHLIST</h2>
-                        <div className="flex flex-wrap gap-3">
-                            {itemKinds.map((a, index) => (
-                                <button
-                                    key={index}
-                                    onClick={() => AddToShelf(a.Id, 0)}
-                                    className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition">
-                                    {a.Name}
-                                </button>
-                            ))}
+                        <div className="flex gap-3 items-center">
+                            <select
+                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black"
+                                value={selectedWishlistItem || ""}
+                                onChange={(e) => setSelectedWishlistItem(parseInt(e.target.value))}
+                            >
+                                <option value="" disabled>Select an item</option>
+                                {itemKinds.map((a) => (
+                                    <option key={a.Id} value={a.Id}>{a.Name}</option>
+                                ))}
+                            </select>
+                            <button
+                                onClick={() => selectedWishlistItem && AddToShelf(selectedWishlistItem, 0)}
+                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition"
+                            >
+                                Add
+                            </button>
                         </div>
                     </div>
 
                     <div className="mt-4">
                         <h2 className="text-xl font-bold mb-2">ADD TO OFFERLIST</h2>
-                        <div className="flex flex-wrap gap-3">
-                            {itemKinds.map((a, index) => (
-                                <button
-                                    key={index}
-                                    onClick={() => AddToShelf(a.Id, 1)}
-                                    className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition">
-                                    {a.Name}
-                                </button>
-                            ))}
+                        <div className="flex gap-3 items-center">
+                            <select
+                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black"
+                                value={selectedOfferlistItem || ""}
+                                onChange={(e) => setSelectedOfferlistItem(parseInt(e.target.value))}
+                            >
+                                <option value="" disabled>Select an item</option>
+                                {itemKinds.map((a) => (
+                                    <option key={a.Id} value={a.Id}>{a.Name}</option>
+                                ))}
+                            </select>
+                            <button
+                                onClick={() => selectedOfferlistItem && AddToShelf(selectedOfferlistItem, 1)}
+                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition"
+                            >
+                                Add
+                            </button>
                         </div>
                     </div>
+
 
                 </main>
             );
