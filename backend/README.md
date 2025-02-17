@@ -1,6 +1,7 @@
 How to run:
 ```bash
-go run main.go
+go build
 ```
+Then run server.exe 
 
 server should be available at localhost:8080/
