@@ -276,80 +276,390 @@ function Trade() {
       {
         //Trade finished - just display the data
       return (
-        <main>
-            <h1 
-              style={{ fontSize: "10rem" }}>
-              <b>{un}</b>
-          </h1>
-          <h1>Id: {Trade.Id}</h1>
-          <h1>{Trade.User1.Name} {Trade.User2.Name}</h1>
-          <h1>{Trade.User1.Accepted ? "Yes" : "No"} {Trade.User2.Accepted  ? "Yes" : "No"}</h1>
-          <b>Items1:</b>
-          <div>{Trade.User1.Items.map((a,index) => (
-            <h1 key={index}>{index}: {a.Name}</h1>
-          ))}</div>
+        <main style={{ textAlign: "center", padding: "20px" }}>
+  {/* Nagłówek z ID transakcji z komunikatem "TRADE FINISHED" */}
+  <h1>Id: {Trade.Id} - TRADE FINISHED</h1>
 
-          <b>Items2:</b>
-          <div>{Trade.User2.Items.map((a,index) => (
-            <h1 key={index}>{index}: {a.Name}</h1>
-          ))}</div>
+  {/* Informacje o użytkownikach */}
+  <h1>
+    {Trade.User1.Name} vs {Trade.User2.Name}
+  </h1>
+  <h1>
+    <span style={{ color: Trade.User1.Accepted ? "green" : "red" }}>
+      {Trade.User1.Accepted ? "Yes" : "No"}
+    </span>{" "}
+    -{" "}
+    <span style={{ color: Trade.User2.Accepted ? "green" : "red" }}>
+      {Trade.User2.Accepted ? "Yes" : "No"}
+    </span>
+  </h1>
 
-          <b style={{ fontSize: "10rem" }}>TRADE FINISHED</b>
-          </main>
+  {/* Panele z przedmiotami użytkowników */}
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "center",
+      gap: "50px",
+      marginTop: "30px",
+    }}
+  >
+    {/* Panel User1 */}
+    <div
+      style={{
+        width: "30%",
+        padding: "20px",
+        border: "1px solid #ccc",
+        borderRadius: "10px",
+        boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+      }}
+    >
+      <h2>{Trade.User1.Name}'s Items</h2>
+      <div
+        style={{
+          marginTop: "15px",
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: "10px",
+        }}
+      >
+        {Trade.User1.Items.map((a, index) => (
+          <div
+            key={index}
+            style={{
+              padding: "5px 10px",
+              border: "1px solid #ccc",
+              borderRadius: "10px",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+            }}
+          >
+            {a.Name}
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* Panel User2 */}
+    <div
+      style={{
+        width: "30%",
+        padding: "20px",
+        border: "1px solid #ccc",
+        borderRadius: "10px",
+        boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+      }}
+    >
+      <h2>{Trade.User2.Name}'s Items</h2>
+      <div
+        style={{
+          marginTop: "15px",
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: "10px",
+        }}
+      >
+        {Trade.User2.Items.map((a, index) => (
+          <div
+            key={index}
+            style={{
+              padding: "5px 10px",
+              border: "1px solid #ccc",
+              borderRadius: "10px",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+            }}
+          >
+            {a.Name}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</main>
+
+
+
       );
       }
       else
       {
       return (
         //Trade in progress - controlls
-            <main>
-            <h1 
-              style={{ fontSize: "10rem" }}>
-              <b>{un}</b>
-          </h1>
-          <b><button onClick={RefreshTrade}>Refresh</button></b>
-          <h1>Id: {Trade.Id}</h1>
-          <h1>{Trade.User1.Name} {Trade.User2.Name}</h1>
-          <h1>{Trade.User1.Accepted ? "Yes" : "No"} {Trade.User2.Accepted  ? "Yes" : "No"}</h1>
-          <div>
-            <button onClick={()=>{AcceptTrade(1)}}>Accept Trade for user 1 </button>
-            <button onClick={()=>{AcceptTrade(2)}}>Accept Trade for user 2 </button>
-            <button onClick={()=>{UnacceptTrade(1)}}>Unaccept Trade for user 1</button>
-            <button onClick={()=>{UnacceptTrade(2)}}>Unaccept Trade for user 2</button>
+        <main style={{ textAlign: "center", padding: "20px" }}>
+  <h1>Trade id: {Trade.Id}</h1>
+
+  {/* Offerlist - wyświetlana, jeśli jesteś uczestnikiem transakcji */}
+  {(un === Trade.User1.Name || un === Trade.User2.Name) && (
+    <div style={{ marginTop: "20px" }}>
+      <b>Offerlist:</b>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+          marginTop: "10px",
+        }}
+      >
+        {Offerlist.filter((a) =>
+          un !== "You are not logged in."
+            ? un === Trade.User1.Name
+              ? !Trade.User1.Items.some((item) => item.Id === a.Id)
+              : !Trade.User2.Items.some((item) => item.Id === a.Id)
+            : false
+        ).map((key, id) => (
+          <button
+            key={id}
+            onClick={() => AddItemToTrade(key.Id)}
+            style={{
+              border: "2px solid black",
+              padding: "5px",
+              borderRadius: "10px",
+              backgroundColor: "var(--searchtext)",
+              boxShadow: "0 8px 20px rgba(0, 0, 0, 0.2)",
+              transition: "box-shadow 0.3s",
+              cursor: "pointer",
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 10px 25px rgba(0, 0, 0, 0.3)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 8px 20px rgba(0, 0, 0, 0.2)")
+            }
+          >
+            {key.Name}
+          </button>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {/* Kontener dla paneli użytkowników */}
+  <div
+    style={{
+      display: "flex",
+      justifyContent: "center",
+      gap: "50px",
+      marginTop: "30px",
+    }}
+  >
+    {/* Panel dla User1 */}
+    <div
+      style={{
+        width: "30%",
+        padding: "20px",
+        border: "1px solid #ccc",
+        borderRadius: "10px",
+        boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+        transition: "box-shadow 0.3s",
+      }}
+      onMouseEnter={(e) =>
+        (e.currentTarget.style.boxShadow = "0 4px 8px rgba(0,0,0,0.2)")
+      }
+      onMouseLeave={(e) =>
+        (e.currentTarget.style.boxShadow = "0 2px 4px rgba(0,0,0,0.1)")
+      }
+    >
+      <h2>{Trade.User1.Name}</h2>
+      {/* Items ustawione od lewej do prawej, z zawijaniem */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: "10px",
+          marginTop: "15px",
+        }}
+      >
+        {Trade.User1.Items.map((a, index) => (
+          <div
+            key={index}
+            style={{
+              padding: "5px 10px",
+              border: "1px solid #ccc",
+              borderRadius: "10px",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+              transition: "box-shadow 0.3s",
+              cursor: un === Trade.User1.Name ? "pointer" : "default",
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 4px 8px rgba(0,0,0,0.2)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 2px 4px rgba(0,0,0,0.1)")
+            }
+          >
+            {un === Trade.User1.Name ? (
+              <button
+                onClick={() => RemoveItemFromTrade(a.Id)}
+                style={{
+                  border: "none",
+                  background: "none",
+                  cursor: "pointer",
+                  fontSize: "inherit",
+                }}
+              >
+                {a.Name}
+              </button>
+            ) : (
+              a.Name
+            )}
           </div>
+        ))}
+      </div>
+      {/* Przyciski Accept/Unaccept dla User1 */}
+      <div style={{ marginTop: "10px" }}>
+        <button
+          onClick={() => AcceptTrade(1)}
+          style={{
+            marginRight: "10px",
+            backgroundColor: "rgba(0,128,0,0.5)",
+            borderRadius: "10px",
+            padding: "5px 10px",
+            border: "none",
+            cursor: "pointer",
+          }}
+        >
+          Accept
+        </button>
+        <button
+          onClick={() => UnacceptTrade(1)}
+          style={{
+            backgroundColor: "red",
+            borderRadius: "10px",
+            padding: "5px 10px",
+            border: "none",
+            cursor: "pointer",
+          }}
+        >
+          Unaccept
+        </button>
+      </div>
+    </div>
 
-          {un == Trade.User1.Name || un == Trade.User2.Name ? //Offerlist is only displayed if you're part of the trade
-            <div>
-            <b>Offerlist:</b>
-              <div>
-                {Offerlist.filter(a => //This is just to display items in offerlist that aren't in trade.
-                  un != "You are not logged in." ?
-                  un == Trade.User1.Name ?
-                  !Trade.User1.Items.some(item => item.Id === a.Id) :
-                  !Trade.User2.Items.some(item => item.Id === a.Id)
-                  : false
-                ).map((key, id) => {
-                  return <button onClick={()=>{AddItemToTrade(key.Id)}}key={id}>{key.Name}</button>;
-                })}
-              </div>
-            </div>
-          : <></>
-        }
+    {/* Panel dla User2 */}
+    <div
+      style={{
+        width: "30%",
+        padding: "20px",
+        border: "1px solid #ccc",
+        borderRadius: "10px",
+        boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+        transition: "box-shadow 0.3s",
+      }}
+      onMouseEnter={(e) =>
+        (e.currentTarget.style.boxShadow = "0 4px 8px rgba(0,0,0,0.2)")
+      }
+      onMouseLeave={(e) =>
+        (e.currentTarget.style.boxShadow = "0 2px 4px rgba(0,0,0,0.1)")
+      }
+    >
+      <h2>{Trade.User2.Name}</h2>
+      {/* Items ustawione od lewej do prawej, z zawijaniem */}
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: "10px",
+          marginTop: "15px",
+        }}
+      >
+        {Trade.User2.Items.map((a, index) => (
+          <div
+            key={index}
+            style={{
+              padding: "5px 10px",
+              border: "1px solid #ccc",
+              borderRadius: "10px",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+              transition: "box-shadow 0.3s",
+              cursor: un === Trade.User2.Name ? "pointer" : "default",
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 4px 8px rgba(0,0,0,0.2)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 2px 4px rgba(0,0,0,0.1)")
+            }
+          >
+            {un === Trade.User2.Name ? (
+              <button
+                onClick={() => RemoveItemFromTrade(a.Id)}
+                style={{
+                  border: "none",
+                  background: "none",
+                  cursor: "pointer",
+                  fontSize: "inherit",
+                }}
+              >
+                {a.Name}
+              </button>
+            ) : (
+              a.Name
+            )}
+          </div>
+        ))}
+      </div>
+      {/* Przyciski Accept/Unaccept dla User2 */}
+      <div style={{ marginTop: "10px" }}>
+        <button
+          onClick={() => AcceptTrade(2)}
+          style={{
+            marginRight: "10px",
+            backgroundColor: "rgba(0,128,0,0.5)",
+            borderRadius: "10px",
+            padding: "5px 10px",
+            border: "none",
+            cursor: "pointer",
+          }}
+        >
+          Accept
+        </button>
+        <button
+          onClick={() => UnacceptTrade(2)}
+          style={{
+            backgroundColor: "red",
+            borderRadius: "10px",
+            padding: "5px 10px",
+            border: "none",
+            cursor: "pointer",
+          }}
+        >
+          Unaccept
+        </button>
+      </div>
+    </div>
+  </div>
 
-          <b>Items1:</b>
-          <div>{Trade.User1.Items.map((a,index) => ( //If the current user is User1 then we allow them to remove item from trade.
-            un == Trade.User1.Name ? 
-            <h1 key={index}><button onClick={()=>{RemoveItemFromTrade(a.Id)}}>{index}: {a.Name}</button></h1>:
-            <h1 key={index}>{index}: {a.Name}</h1>
-          ))}</div>
+  {/* Przycisk Refresh na dole, wyrównany do lewego jak lewy panel */}
+  <div style={{ display: "flex", justifyContent: "center", marginTop: "20px" }}>
+    <div style={{ width: "30%", textAlign: "left" }}>
+      <b>
+        <button
+          onClick={RefreshTrade}
+          style={{
+            backgroundColor: "lightblue",
+            borderRadius: "10px",
+            border: "none",
+            padding: "5px 10px",
+            cursor: "pointer",
+          }}
+        >
+          Refresh
+        </button>
+      </b>
+    </div>
+  </div>
+</main>
 
-          <b>Items2:</b>
-          <div>{Trade.User2.Items.map((a,index) => ( //If the current user is User2 then we allow them to remove item from trade.
-            un == Trade.User2.Name ? 
-            <h1 key={index}><button onClick={()=>{RemoveItemFromTrade(a.Id)}}>{index}: {a.Name}</button></h1>:
-            <h1 key={index}>{index}: {a.Name}</h1>
-          ))}</div>
-          </main>
+      
       );
     }
   }
