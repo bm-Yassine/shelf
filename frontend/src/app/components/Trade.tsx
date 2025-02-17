@@ -8,6 +8,8 @@ function Trade() {
     const [ready,setReady] = useState(false)
     //Contains the offerlist of the currently logged in user
     const [Offerlist, setOfferlist] = useState([{ Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
+    //Contains the wishlist of the other user
+    const [Wishlist,setWishlist] = useState([{ Id: -1, Name: "null", KindTags: [{Name: "Null"}]}])
     //Contains info about trade
     const [Trade, setTrade] = useState({
                                               Id: -1, 
@@ -86,21 +88,34 @@ function Trade() {
         axios.get("http://localhost:8080/trade/" + window.location.hash.substring(8), {})
         .then((response)=>{
           setTrade(response.data)
-        });
-        axios.get("http://localhost:8080/auth", {
-          withCredentials: true,
-        })
-        .then((response) =>{
-          if(response.data != "Cookie not found")
+          axios.get("http://localhost:8080/auth", {
+            withCredentials: true,
+          })
+          .then((response2) =>{
+            if(response2.data != "Cookie not found")
+              {
+            axios.get("http://localhost:8080/user/" + response2.data.substring(22), {})
+            .then((response3)=>{
+              if(JSON.stringify(response3.data).substring(1,8) != "no user")
+              {
+                setOfferlist(response3.data.Offerlist)
+              }
+            });
+            var otherUser = response.data.User1.Name;
+            if(response2.data.substring(22) == response.data.User1.Name)
             {
-          axios.get("http://localhost:8080/user/" + response.data.substring(22), {})
-          .then((response2)=>{
-            if(JSON.stringify(response2.data).substring(1,8) != "no user")
-            {
-              setOfferlist(response2.data.Offerlist)
+              otherUser = response.data.User2.Name;
             }
-          });
-        }});
+            axios.get("http://localhost:8080/user/" + otherUser, {})
+            .then((response3)=>{
+              if(JSON.stringify(response3.data).substring(1,8) != "no user")
+              {
+                setWishlist(response3.data.Wishlist)
+              }
+            });
+          }});
+
+        });
       }
       catch (error) {
         console.error("Error fetching data:", error);
@@ -269,7 +284,9 @@ function Trade() {
       }
       setTimeout(RefreshTrade,100)
     }
-
+    const AcceptedBox = "bg-[var(--accept)] rounded-2xl border-4 border-solid border-foreground sm:px-5 text-[var(--foreground)]";
+    const NotacceptedBox = "bg-[var(--notaccept)] rounded-2xl border-4 border-solid border-foreground sm:px-5 text-[var(--foreground)]";
+    
     if(ready)
     {
       if(Trade.User1.Accepted && Trade.User2.Accepted)
@@ -277,22 +294,8 @@ function Trade() {
         //Trade finished - just display the data
       return (
         <main style={{ textAlign: "center", padding: "20px" }}>
-  {/* Nagłówek z ID transakcji z dodanym komunikatem "TRADE FINISHED" */}
-  <h1>Id: {Trade.Id} - TRADE FINISHED</h1>
-
-  {/* Informacje o użytkownikach */}
-  <h1>
-    {Trade.User1.Name} vs {Trade.User2.Name}
-  </h1>
-  <h1>
-  <span style={{ color: Trade.User1.Accepted ? "green" : "red" }}>
-      {Trade.User1.Accepted ? "Yes" : "No"}
-    </span>{" "}
-    -{" "}
-    <span style={{ color: Trade.User2.Accepted ? "green" : "red" }}>
-      {Trade.User2.Accepted ? "Yes" : "No"}
-    </span>
-  </h1>
+  {/* Nagłówek z komunikatem "TRADE FINISHED" */}
+  <b className={AcceptedBox}>TRADE FINISHED</b>
 
   {/* Panele z przedmiotami użytkowników */}
   <div
@@ -313,7 +316,7 @@ function Trade() {
         boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
       }}
     >
-      <h2>{Trade.User1.Name}'s Items</h2>
+      <b style={{ fontSize: "1.2rem" }}>{Trade.User1.Name}</b>
       <div
         style={{
           marginTop: "15px",
@@ -349,7 +352,7 @@ function Trade() {
         boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
       }}
     >
-      <h2>{Trade.User2.Name}'s Items</h2>
+      <b style={{ fontSize: "1.2rem" }}>{Trade.User2.Name}</b>
       <div
         style={{
           marginTop: "15px",
@@ -384,12 +387,10 @@ function Trade() {
       return (
         //Trade in progress - controlls
         <main style={{ textAlign: "center", padding: "20px" }}>
-  <h1>Trade id: {Trade.Id}</h1>
-
   {/* Offerlist - wyświetlana, jeśli jesteś uczestnikiem transakcji */}
   {(un === Trade.User1.Name || un === Trade.User2.Name) && (
     <div style={{ marginTop: "20px" }}>
-      <b>Offerlist:</b>
+      <b>Your Offerlist:</b>
       <div
         style={{
           display: "flex",
@@ -461,7 +462,8 @@ function Trade() {
         (e.currentTarget.style.boxShadow = "0 2px 4px rgba(0,0,0,0.1)")
       }
     >
-      <h2>{Trade.User1.Name}</h2>
+      <b style={{ fontSize: "1.2rem" }}>{Trade.User1.Name}</b>
+      <div>{Trade.User1.Accepted ? <b className= {AcceptedBox}>Accepted</b> : <b className= {NotacceptedBox}>Not Accepted</b>}</div>
       {/* Items ustawione od lewej do prawej, z zawijaniem */}
       <div
         style={{
@@ -510,35 +512,57 @@ function Trade() {
           </div>
         ))}
       </div>
-      {/* Przyciski Accept/Unaccept dla User1 */}
-      <div style={{ marginTop: "10px" }}>
-        <button
-          onClick={() => AcceptTrade(1)}
-          style={{
-            marginRight: "10px",
-            backgroundColor: "rgba(0,128,0,0.5)",
-            borderRadius: "10px",
-            padding: "5px 10px",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          Accept
-        </button>
-        <button
-          onClick={() => UnacceptTrade(1)}
-          style={{
-            backgroundColor: "red",
-            borderRadius: "10px",
-            padding: "5px 10px",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          Unaccept
-        </button>
-      </div>
-    </div>
+        {/* Przyciski Accept/Unaccept dla User1 */}
+        {un == Trade.User1.Name &&( 
+            <div style={{ marginTop: "10px" }}>
+            {Trade.User1.Accepted ? 
+            <b>
+              <button
+              onClick={() => UnacceptTrade(1)}
+              style={{
+                backgroundColor: "var(--notaccept)",
+                borderRadius: "10px",
+                padding: "5px 10px",
+                border: "none",
+                cursor: "pointer",
+              }}
+              >
+                Unaccept
+              </button>
+            </b>
+            :
+            <b>
+              <button
+              onClick={() => AcceptTrade(1)}
+              style={{
+                marginRight: "10px",
+                backgroundColor: "var(--accept)",
+                borderRadius: "10px",
+                padding: "5px 10px",
+                border: "none",
+                cursor: "pointer",
+              }}
+              >
+                Accept
+              </button>
+            </b>
+            }
+            <b>
+              <button
+              onClick={RefreshTrade}
+              style={{
+                backgroundColor: "var(--refresh)",
+                borderRadius: "10px",
+                border: "none",
+                padding: "5px 10px",
+                cursor: "pointer",
+              }}
+              >
+                Refresh
+              </button>
+            </b>
+          </div>)}
+        </div>
 
     {/* Panel dla User2 */}
     <div
@@ -557,7 +581,8 @@ function Trade() {
         (e.currentTarget.style.boxShadow = "0 2px 4px rgba(0,0,0,0.1)")
       }
     >
-      <h2>{Trade.User2.Name}</h2>
+      <b style={{ fontSize: "1.2rem" }}>{Trade.User2.Name}</b>
+      <div>{Trade.User2.Accepted ? <b className= {AcceptedBox}>Accepted</b> : <b className= {NotacceptedBox}>Not Accepted</b>}</div>
       {/* Items ustawione od lewej do prawej, z zawijaniem */}
       <div
         style={{
@@ -607,58 +632,102 @@ function Trade() {
         ))}
       </div>
       {/* Przyciski Accept/Unaccept dla User2 */}
-      <div style={{ marginTop: "10px" }}>
-        <button
-          onClick={() => AcceptTrade(2)}
-          style={{
-            marginRight: "10px",
-            backgroundColor: "rgba(0,128,0,0.5)",
-            borderRadius: "10px",
-            padding: "5px 10px",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          Accept
-        </button>
-        <button
-          onClick={() => UnacceptTrade(2)}
-          style={{
-            backgroundColor: "red",
-            borderRadius: "10px",
-            padding: "5px 10px",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          Unaccept
-        </button>
+      {un == Trade.User2.Name &&  ( 
+          <div style={{ marginTop: "10px" }}>
+          {Trade.User2.Accepted ? 
+            <b>
+              <button
+              onClick={() => UnacceptTrade(2)}
+              style={{
+                backgroundColor: "var(--notaccept)",
+                borderRadius: "10px",
+                padding: "5px 10px",
+                border: "none",
+                cursor: "pointer",
+              }}
+              >
+                Unaccept
+              </button>
+            </b>
+          :
+            <b>
+              <button
+              onClick={() => AcceptTrade(2)}
+              style={{
+                marginRight: "10px",
+                backgroundColor: "var(--accept)",
+                borderRadius: "10px",
+                padding: "5px 10px",
+                border: "none",
+                cursor: "pointer",
+              }}
+              >
+                Accept
+              </button>
+            </b>
+            }
+            <b>
+              <button
+              onClick={RefreshTrade}
+              style={{
+                backgroundColor: "var(--refresh)",
+                borderRadius: "10px",
+                border: "none",
+                padding: "5px 10px",
+                cursor: "pointer",
+              }}
+              >
+                Refresh
+              </button>
+            </b>
+          </div>)}
+    </div>
+  </div>
+  {(un === Trade.User1.Name || un === Trade.User2.Name) && (<div style={{ marginTop: "20px" }}>
+      <b>Their Wishlist:</b>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          flexWrap: "wrap",
+          gap: "10px",
+          marginTop: "10px",
+        }}
+      >
+        {Wishlist.filter((a) =>
+          un !== "You are not logged in."
+            ? un === Trade.User1.Name
+              ? !Trade.User1.Items.some((item) => item.Id === a.Id)
+              : !Trade.User2.Items.some((item) => item.Id === a.Id)
+            : false
+        ).map((key, id) => (
+          <h1
+            key={id}
+            style={{
+              border: "2px solid black",
+              padding: "5px",
+              borderRadius: "10px",
+              backgroundColor: "var(--searchtext)",
+              boxShadow: "0 8px 20px rgba(0, 0, 0, 0.2)",
+              transition: "box-shadow 0.3s",
+              color:"black",
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 10px 25px rgba(0, 0, 0, 0.3)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.boxShadow =
+                "0 8px 20px rgba(0, 0, 0, 0.2)")
+            }
+          >
+            {key.Name}
+          </h1>
+        ))}
       </div>
-    </div>
-  </div>
-
-  {/* Przycisk Refresh na dole, wyrównany do lewego jak lewy panel */}
-  <div style={{ display: "flex", justifyContent: "center", marginTop: "20px" }}>
-    <div style={{ width: "30%", textAlign: "left" }}>
-      <b>
-        <button
-          onClick={RefreshTrade}
-          style={{
-            backgroundColor: "lightblue",
-            borderRadius: "10px",
-            border: "none",
-            padding: "5px 10px",
-            cursor: "pointer",
-          }}
-        >
-          Refresh
-        </button>
-      </b>
-    </div>
-  </div>
+    </div>)}
+  <h1>Trade id: {Trade.Id}</h1>
 </main>
-
-      
       );
     }
   }

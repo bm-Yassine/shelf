@@ -14,6 +14,7 @@
   --inputhover:#243642;
   --accept:#77ff77d8;
   --notaccept:#ff6363;
+  --refresh: #7ab9e2;
 }
 
 .darkmode {
@@ -27,6 +28,7 @@
   --inputhover:#629584;
   --accept:#34bb34d8;
   --notaccept:#a32e2e;
+  --refresh: #4b728c;
 }
 
 body {
