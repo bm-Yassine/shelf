@@ -12,7 +12,7 @@ interface TradeProps {
 
 function TradeInfoBox(props : TradeProps)
 {
-    const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex flex-col justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-4 sm:px-5";
+    const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex flex-col justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-2 sm:px-3 py-1"
     const TextColor = "text-[var(--searchtext)] flex flex-row justify-between"
     const AcceptedBox = "bg-[var(--accept)] rounded-2xl border-4 border-solid border-foreground sm:px-5 text-[var(--foreground)]";
     const NotacceptedBox = "bg-[var(--notaccept)] rounded-2xl border-4 border-solid border-foreground sm:px-5 text-[var(--foreground)]";

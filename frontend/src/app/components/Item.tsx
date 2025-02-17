@@ -9,7 +9,7 @@ interface ItemProps {
 //TODO make the item a button that redirects to its entry in the database.
 function Item(props : ItemProps)
 {
-    const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-4 sm:px-5";
+    const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-2 sm:px-3 py-1";
     const TextColor = "text-[var(--searchtext)]"
     return(
         <div className= {WhiteBox}>
