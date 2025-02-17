@@ -8,6 +8,7 @@ function Navbar() {
     const [isDark, setIsDark] = useState(false);
     const [query,setQuery] = useState("");
     const [loggedIn, setLoggedIn] = useState(false);
+    const [savedPath, setSavedPath] = useState("null")
 
     const navigate = useNavigate(); 
     const navStyles = {
@@ -21,9 +22,9 @@ function Navbar() {
         searchBar: "rounded-full h-[40px] bg-[var(--c-80)] pl-[15px] flex-center border-none text-[var(--searchtext)] text-sm w-96",
     };
 
+    RecheckLogin()
     //Runs on reload
     useEffect(() => {
-            setInterval(()=>RecheckLogin(), 100)
             if(Cookies.get("DarkMode") == "true")
             {
                 setIsDark(true);
@@ -122,30 +123,34 @@ function Navbar() {
 
     function RecheckLogin()
     {
-        axios
-        .get("http://localhost:8080/auth",{
-          withCredentials: true,
-        })
-        .then((response) => {
-          if(response.data == "Cookie not found")
-          {
-            setLoggedIn(false)
-          }
-          else
-          {
-            setLoggedIn(true)
-          }
-        })
-        .catch((error) => {
-          console.error("Error fetching data:", error);
-        });
+        if(window.location.hash != savedPath)
+        {
+          setSavedPath(window.location.hash);
+          axios
+          .get("http://localhost:8080/auth",{
+            withCredentials: true,
+          })
+          .then((response) => {
+            if(response.data == "Cookie not found")
+            {
+              setLoggedIn(false)
+            }
+            else
+            {
+              setLoggedIn(true)
+            }
+          })
+          .catch((error) => {
+            console.error("Error fetching data:", error);
+          });
+      }
     }
 
     return (
         <nav className={navStyles.container}>
             <div className={navStyles.linkContainer}>
                 <Link to="/" className={navStyles.link}>
-                    Home
+                    <b style={{ fontSize: "1.2rem" }}>Home</b>
                 </Link>
             </div>
             

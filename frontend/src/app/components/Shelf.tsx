@@ -12,40 +12,66 @@ function Shelf() {
     const [ready, setReady] = useState(false)
     const [loggedin, setLoggedin] = useState(false)
 
-    const [Wishlist, setWishlist] = useState([{ Name: "null", KindTags: [{ Name: "Null" }] }])
-    const [Offerlist, setOfferlist] = useState([{ Name: "null", KindTags: [{ Name: "Null" }] }])
+    const [Wishlist, setWishlist] = useState([{Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
+    const [Offerlist, setOfferlist] = useState([{ Id: -1, Name: "null", KindTags: [{ Name: "Null" }] }])
+
+    const [itemKinds, setItemKinds] = useState([{ Id: -1, Name: "null" }])
+
+    const [selectedItem, setSelectedItem] = useState<number | null>(null);
+
+
 
     const WhiteBox = "rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[var(--c-100)] text-sm sm:text-base  h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
 
     useEffect(() => {
         const fetchData = async () => {
-            try {
-                const response = await axios.get("http://localhost:8080/auth", {
-                    withCredentials: true,
-                });
-                if (response.data != "Cookie not found") {
-                    setLoggedin(true)
-                    setUn(response.data.substring(22))
-                    const response2 = await axios.get("http://localhost:8080/user/" + response.data.substring(22), {
-                        withCredentials: true,
-                    });
-                    setWishlist(response2.data.Wishlist);
-                    setOfferlist(response2.data.Offerlist);
-                }
-                else {
-                    setLoggedin(false)
-
-                }
-                
-                setReady(true);
+            try{
+            const response = await axios.get("http://localhost:8080/itemKinds",{})
+            setItemKinds(response.data);
             } catch (error) {
                 console.error("Error fetching data:", error);
                 alert("An error occurred while fetching data.");
             }
+            RecheckShelf()
+            setReady(true);
         };
         fetchData(); // Call the function on component load
     }, []); // Empty dependency array ensures it only runs once on load
+    function RecheckShelf()
+    {
+        axios.get("http://localhost:8080/auth",{withCredentials: true,})
+        .then((response) => {
+            if (response.data != "Cookie not found") {
+                setLoggedin(true)
+                setUn(response.data.substring(22))
+                axios.get("http://localhost:8080/user/" + response.data.substring(22), {
+                    withCredentials: true,
+                }).then((response2) =>{setWishlist(response2.data.Wishlist);
+                    setOfferlist(response2.data.Offerlist);});
+            }
+            else {
+                setLoggedin(false)
+            }
+        })
+        .catch((error) => {
+        console.error("Error fetching data:", error);
+        alert("An error occurred while fetching data.");
+      });
+    }
 
+    //Inputs:
+    //id - id of item to add
+    //list - 0 = wishlist / 1 = offerlist       other numbers are invalid
+    function AddToShelf(id: number, list: number)
+    {
+        axios.post("http://localhost:8080/createItem", "owner=" + un +"&kindId=" + id + "&shelf=" + list,
+                {
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                }
+            });
+        setTimeout(RecheckShelf,100)
+    }
 
     if (ready) {
         if (loggedin) {
@@ -63,7 +89,7 @@ function Shelf() {
                                 key={index}
                                 data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                             >
-                                <ShelfItem name={a.Name} owner="" kindTags={a.KindTags} />
+                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} refresh={RecheckShelf}/>
                             </div>
                         ))}
                     </GridLayout>
@@ -75,11 +101,40 @@ function Shelf() {
                                 key={index}
                                 data-grid={{ x: index % 4, y: Math.floor(index / 4), w: 1, h: 1, static: true }}
                             >
-                                <ShelfItem name={a.Name} owner="" kindTags={a.KindTags} />
+                                <ShelfItem id = {a.Id} name={a.Name} owner="" kindTags={a.KindTags} refresh={RecheckShelf}/>
                             </div>
                         ))}
                     </GridLayout>
-                    
+
+                    <div className="mt-4">
+                        <h2 className="text-xl font-bold mb-2">ADD ITEM</h2>
+                        <div className="flex gap-3 items-center">
+                            <select
+                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black"
+                                value={selectedItem || ""}
+                                onChange={(e) => setSelectedItem(parseInt(e.target.value))}
+                            >
+                                <option value="" disabled>Select an item</option>
+                                {itemKinds.map((a) => (
+                                    <option key={a.Id} value={a.Id}>{a.Name}</option>
+                                ))}
+                            </select>
+                            <button
+                                onClick={() => selectedItem && AddToShelf(selectedItem, 0)}
+                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition"
+                            >
+                                Add To Wishlist
+                            </button>
+                            <button
+                                onClick={() => selectedItem && AddToShelf(selectedItem, 1)}
+                                className="border-2 border-gray-400 rounded-lg px-3 py-2 bg-white text-black shadow-md hover:bg-gray-200 transition"
+                            >
+                                Add To Offerlist
+                            </button>
+                        </div>
+                    </div>
+
+
                 </main>
             );
         }
