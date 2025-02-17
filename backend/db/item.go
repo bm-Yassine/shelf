@@ -76,8 +76,38 @@ SELECT Item.ItemId,
 	return getItemsFromItemIds(db, itemIds)
 }
 
+// Gets the ids of a user's free items on the specifed shelf.
+func getUserFreeItemIds(db *sql.DB, userId int64, shelf Shelf) ([]int64, error) {
+	// retrieve all item ids
+	itemIdQuery := `
+SELECT Item.ItemId
+  FROM FreeItem AS Item
+       JOIN
+       User ON Item.OwnerId = User.UserId
+ WHERE Item.Shelf = ? AND
+       User.UserId = ?;`
+
+	itemIdRows, err := db.Query(itemIdQuery, shelf, userId)
+	if err != nil {
+		return nil, fmt.Errorf("error with query: %v", err)
+	}
+	defer itemIdRows.Close()
+
+	itemIds := []int64{}
+
+	for itemIdRows.Next() {
+		var id int64
+		if err := itemIdRows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("error while scanning item ids: %v", err)
+		}
+		itemIds = append(itemIds, id)
+	}
+
+	return itemIds, nil
+}
+
 // Gets the ids of a user's actual items on the specifed shelf.
-func getUserItemIds(db *sql.DB, userId int64, shelf Shelf) ([]int64, error) {
+func getUserActualItemIds(db *sql.DB, userId int64, shelf Shelf) ([]int64, error) {
 	// retrieve all item ids
 	itemIdQuery := `
 SELECT Item.ItemId

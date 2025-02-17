@@ -28,7 +28,7 @@ func GetUserOfferlist(db *sql.DB, userId int64) ([]Item, error) {
 
 // Gets the specified list (Wishlist or Offerlist) of the user with the specified userId.
 func getUserList(db *sql.DB, userId int64, shelf Shelf) ([]Item, error) {
-	itemIds, err := getUserItemIds(db, userId, shelf)
+	itemIds, err := getUserActualItemIds(db, userId, shelf)
 
 	if err != nil {
 		return nil, err

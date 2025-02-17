@@ -30,6 +30,8 @@ func (app *app) routes() http.Handler {
 	router.HandleFunc("POST /removeItemFromTrade", app.postRemoveItemFromTrade)
 	router.HandleFunc("GET /trades/{name}", app.getTrades)
 	router.HandleFunc("GET /trade/{id}", app.getTrade)
+	// matching
+	router.HandleFunc("GET /matchUsers", app.getMatchUsers)
 
 	return router
 }

@@ -63,8 +63,8 @@ func (app *app) postLogin(w http.ResponseWriter, r *http.Request) {
 		log.Println(err)
 		w.Write([]byte("Could not login"))
 	} else {
-		setCookie(w, "login", login, 5*time.Minute)
-		setCookie(w, "password", user, 5*time.Minute)
+		setCookie(w, "login", login, time.Hour)
+		setCookie(w, "password", user, time.Hour)
 
 		w.Write([]byte("Logged in"))
 	}
@@ -588,4 +588,46 @@ func (app *app) getTrade(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	w.Write(tradeJson)
+}
+
+// Returns other users' info along with score.
+// Score is calculated based on how many matches there are in current user's and the other user's corresponding shelf.
+// Only users with non-zero score are returned.
+//
+// Gets the current user from cookies.
+func (app *app) getMatchUsers(w http.ResponseWriter, r *http.Request) {
+	prepareResponse(w)
+	w.Header().Set("Content-Type", "application/json")
+
+	cookieLogin, err := getCookie(w, r, "login")
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprint(err)))
+		return
+	}
+	userName := cookieLogin.Value
+
+	targetUser, err := database.GetUserByName(app.DB, userName)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to get user by name: %v", err)))
+		return
+	}
+
+	otherUserData, err := database.GetOtherUsersScore(app.DB, targetUser.Id)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("Failed to get other users' score: %v", err)))
+		return
+	}
+
+	otherUserDataJson, err := json.Marshal(otherUserData)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(fmt.Sprintf("JSON conversion had a stroke: %v", err)))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(otherUserDataJson)
 }
