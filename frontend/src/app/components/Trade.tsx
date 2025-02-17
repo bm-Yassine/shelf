@@ -277,7 +277,7 @@ function Trade() {
         //Trade finished - just display the data
       return (
         <main style={{ textAlign: "center", padding: "20px" }}>
-  {/* Nagłówek z ID transakcji z komunikatem "TRADE FINISHED" */}
+  {/* Nagłówek z ID transakcji z dodanym komunikatem "TRADE FINISHED" */}
   <h1>Id: {Trade.Id} - TRADE FINISHED</h1>
 
   {/* Informacje o użytkownikach */}
@@ -285,7 +285,7 @@ function Trade() {
     {Trade.User1.Name} vs {Trade.User2.Name}
   </h1>
   <h1>
-    <span style={{ color: Trade.User1.Accepted ? "green" : "red" }}>
+  <span style={{ color: Trade.User1.Accepted ? "green" : "red" }}>
       {Trade.User1.Accepted ? "Yes" : "No"}
     </span>{" "}
     -{" "}
@@ -377,8 +377,6 @@ function Trade() {
   </div>
 </main>
 
-
-
       );
       }
       else
@@ -419,6 +417,7 @@ function Trade() {
               boxShadow: "0 8px 20px rgba(0, 0, 0, 0.2)",
               transition: "box-shadow 0.3s",
               cursor: "pointer",
+              color:"black",
             }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.boxShadow =
