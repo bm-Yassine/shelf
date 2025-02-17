@@ -33,7 +33,7 @@ function ShelfItem(props: ItemProps) {
 
     const WhiteBox = "bg-[var(--c-100)] rounded-2xl flex justify-between border-4 border-solid border-foreground gap-2 text-sm sm:text-base w-full h-full px-2 sm:px-3 py-1";
     const TextColor = "text-[var(--searchtext)]" 
-    const RemoveButton = "text-[var(--searchtext)] rounded-3xl border-2 border-solid border-foreground bg-[var(--notaccept)] px-1 py-1"
+    const RemoveButton = "text-foreground rounded-3xl border-2 border-solid border-foreground bg-[var(--notaccept)] px-1 py-1 transition-colors hover:border-background hover:text-background "
     return (
         <div className={WhiteBox}>
             <div>

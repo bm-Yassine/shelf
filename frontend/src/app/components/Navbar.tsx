@@ -150,7 +150,7 @@ function Navbar() {
         <nav className={navStyles.container}>
             <div className={navStyles.linkContainer}>
                 <Link to="/" className={navStyles.link}>
-                    Home
+                    <b style={{ fontSize: "1.2rem" }}>Home</b>
                 </Link>
             </div>
             
