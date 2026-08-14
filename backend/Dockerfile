@@ -1,6 +1,7 @@
 # Build: pure Go, no cgo (pgx is a native Go driver), so the result is a
 # static binary in a tiny image.
-FROM golang:1.23-alpine AS build
+# must be >= the "go" directive in go.mod, or the build fails outright
+FROM golang:1.25-alpine AS build
 
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -16,9 +17,9 @@ WORKDIR /app
 COPY --from=build /out/shelf /app/shelf
 COPY schema.sql /app/schema.sql
 
+# PORT is injected by the host (Render sets it); main.go falls back to 8080
 ENV SCHEMA_PATH=/app/schema.sql \
-    SECURE_COOKIES=true \
-    PORT=8080
+    SECURE_COOKIES=true
 
 # DATABASE_URL comes from the host's environment (Neon connection string)
 
