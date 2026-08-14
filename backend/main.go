@@ -20,13 +20,13 @@ func env(key, fallback string) string {
 func main() {
 	var (
 		port        = env("PORT", "8080")
-		dbPath      = env("DB_PATH", "exchange.db")
+		databaseURL = env("DATABASE_URL", "postgres://localhost:5432/shelf?sslmode=disable")
 		schemaPath  = env("SCHEMA_PATH", "schema.sql")
 		allowOrigin = env("ALLOW_ORIGIN", "http://localhost:3000")
 		secure      = os.Getenv("SECURE_COOKIES") == "true"
 	)
 
-	store, err := db.Open(dbPath, schemaPath)
+	store, err := db.Open(databaseURL, schemaPath)
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}

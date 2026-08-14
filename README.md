@@ -5,7 +5,7 @@ Swap the things you collect. List what you can part with, browse what other peop
 Books, trading cards, vinyl, toys, retro electronics, comics, coins — whatever fills your shelf.
 
 ```
-Go 1.23 + SQLite  ·  Next.js 15 + TypeScript + Tailwind
+Go 1.23 + PostgreSQL  ·  Next.js 15 + TypeScript + Tailwind
 ```
 
 ## How it works
@@ -18,14 +18,20 @@ Go 1.23 + SQLite  ·  Next.js 15 + TypeScript + Tailwind
 
 ## Running it locally
 
-Two processes. Backend first:
+You need a Postgres to point at — locally that's one command:
+
+```bash
+createdb shelf
+```
+
+Backend:
 
 ```bash
 cd backend
-SEED=true go run .          # http://localhost:8080, creates exchange.db with demo data
+SEED=true DATABASE_URL="postgres://localhost:5432/shelf?sslmode=disable" go run .
 ```
 
-Then the frontend:
+Frontend:
 
 ```bash
 cd frontend
@@ -35,18 +41,20 @@ npm run dev                 # http://localhost:3000
 
 The seeded accounts (`mara`, `tomek`, `ines`, `kuba`) all use the password `password123` — handy for trying a trade with yourself in two browsers.
 
+The browser only ever calls `/api/...` on its own origin; Next forwards those to the Go server (`API_ORIGIN`, default `http://localhost:8080`). That keeps the session cookie first-party, so there's no CORS to configure and nothing for Safari's third-party-cookie blocking to break.
+
 ### Configuration
 
 | Variable | Default | What it does |
 |---|---|---|
 | `PORT` | `8080` | API port |
-| `DB_PATH` | `exchange.db` | SQLite file |
-| `SCHEMA_PATH` | `schema.sql` | Applied on startup (safe to re-run) |
-| `ALLOW_ORIGIN` | `http://localhost:3000` | CORS origin of the frontend |
+| `DATABASE_URL` | `postgres://localhost:5432/shelf?sslmode=disable` | Postgres connection string |
+| `SCHEMA_PATH` | `schema.sql` | Applied on startup (idempotent) |
 | `SECURE_COOKIES` | `false` | Set `true` when serving over HTTPS |
 | `SEED` | `false` | Insert demo collectors and items |
+| `ALLOW_ORIGIN` | `http://localhost:3000` | Only matters if you call the API directly instead of through the proxy |
 
-The frontend reads `NEXT_PUBLIC_API_URL` (defaults to `http://localhost:8080`).
+Frontend: `API_ORIGIN` — where to forward `/api` (the deployed API URL in production).
 
 ## Tests
 
@@ -91,14 +99,23 @@ frontend/
 
 ## Deploying
 
-The backend is a single binary with a SQLite file next to it, so it fits anywhere you can mount a small volume (Fly.io, Render, a VPS):
+Three free pieces: **Neon** (Postgres), **Render** (the Go API), **Vercel** (the frontend).
 
-```bash
-cd backend && go build -o shelf .
-ALLOW_ORIGIN=https://your-frontend SECURE_COOKIES=true DB_PATH=/data/exchange.db ./shelf
+**1. Database — Neon.** Create a project at [neon.tech](https://neon.tech) and copy the connection string (`postgres://…?sslmode=require`). The schema applies itself on first boot.
+
+**2. API — Render.** New → Blueprint, point it at this repo; `render.yaml` describes the service. Set `DATABASE_URL` to the Neon string in the dashboard (it's deliberately not in the repo). To load the demo collectors, set `SEED=true` for one deploy, then set it back.
+
+Render's free tier sleeps after 15 minutes idle, so the first request after a quiet spell takes ~50 s to wake. Fine for a portfolio, worth knowing before a demo.
+
+**3. Frontend — Vercel.** Import the repo, set **Root Directory** to `frontend`, and add one environment variable:
+
+```
+API_ORIGIN = https://shelf-api.onrender.com     (your Render URL)
 ```
 
-The frontend is a normal Next.js app — Vercel works out of the box; set `NEXT_PUBLIC_API_URL` to the deployed API. Because the session cookie is `SameSite=Lax`, put both behind the same site (e.g. `shelf.example.com` and `shelf.example.com/api` via a proxy) or switch to `SameSite=None; Secure` for a cross-site setup.
+That's it — the frontend proxies `/api` to Render, the cookie stays first-party, and no CORS or third-party-cookie setting is involved.
+
+Deploying elsewhere works the same way: any host that runs a container or a Go binary, plus any Postgres. `backend/Dockerfile` builds a ~20 MB static image.
 
 ## History
 

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"testing"
 
 	"server/db"
@@ -24,12 +23,7 @@ type testServer struct {
 func newTestServer(t *testing.T) *testServer {
 	t.Helper()
 
-	path := filepath.Join(t.TempDir(), "test.db")
-	store, err := db.Open(path, "schema.sql")
-	if err != nil {
-		t.Fatalf("opening test database: %v", err)
-	}
-	t.Cleanup(func() { store.Close() })
+	store := freshTestDatabase(t)
 
 	application := &app{store: store, allowOrigin: "*"}
 	server := httptest.NewServer(application.routes())

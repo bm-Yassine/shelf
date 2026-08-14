@@ -1,109 +1,114 @@
--- Collectors' exchange - database schema (SQLite)
+-- Collectors' exchange - database schema (PostgreSQL)
 --
 -- Rebuilt from the original SE-project schema. Main differences:
 --   * users have contact details, revealed only when a trade is accepted
 --   * real sessions (the old version used the password hash as a cookie)
 --   * saved/liked items
 --   * trades are a first-class table with a status, instead of flags on items
-
-PRAGMA foreign_keys = ON;
+--
+-- Applied on every startup, so it has to stay idempotent.
 
 -- ---------------------------------------------------------------- users
 
-CREATE TABLE IF NOT EXISTS User (
-  UserId    INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  Name      TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  Password  TEXT NOT NULL,               -- bcrypt hash, never leaves the server
-  Email     TEXT NOT NULL,               -- shared only after a trade is accepted
-  Phone     TEXT NOT NULL DEFAULT '',    -- optional, same rule
-  Bio       TEXT NOT NULL DEFAULT '',
-  CreatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-) STRICT;
+CREATE TABLE IF NOT EXISTS "user" (
+  userid    BIGSERIAL PRIMARY KEY,
+  name      TEXT NOT NULL,
+  password  TEXT NOT NULL,              -- bcrypt hash, never leaves the server
+  email     TEXT NOT NULL,              -- shared only after a trade is accepted
+  phone     TEXT NOT NULL DEFAULT '',   -- optional, same rule
+  bio       TEXT NOT NULL DEFAULT '',
+  createdat TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- usernames are unique case-insensitively ("Mara" and "mara" are one person)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_name_lower ON "user" (lower(name));
 
 -- Opaque session tokens. The cookie holds the token, nothing else.
-CREATE TABLE IF NOT EXISTS Session (
-  Token     TEXT PRIMARY KEY NOT NULL,
-  UserId    INTEGER NOT NULL REFERENCES User (UserId) ON DELETE CASCADE,
-  ExpiresAt TEXT NOT NULL,
-  CreatedAt TEXT NOT NULL DEFAULT (datetime('now'))
-) STRICT;
+CREATE TABLE IF NOT EXISTS session (
+  token     TEXT PRIMARY KEY,
+  userid    BIGINT NOT NULL REFERENCES "user" (userid) ON DELETE CASCADE,
+  expiresat TIMESTAMPTZ NOT NULL,
+  createdat TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
-CREATE INDEX IF NOT EXISTS IdxSessionUser ON Session (UserId);
+CREATE INDEX IF NOT EXISTS idx_session_user ON session (userid);
 
 -- ---------------------------------------------------------------- catalog
 
 -- Collectible categories: Books, Trading cards, Vinyl, Toys, Electronics...
-CREATE TABLE IF NOT EXISTS Category (
-  CategoryId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  Name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
-  Emoji      TEXT NOT NULL DEFAULT ''
-) STRICT;
+CREATE TABLE IF NOT EXISTS category (
+  categoryid BIGSERIAL PRIMARY KEY,
+  name       TEXT NOT NULL UNIQUE,
+  emoji      TEXT NOT NULL DEFAULT ''
+);
 
 -- What a user puts up. Items belong to exactly one owner.
-CREATE TABLE IF NOT EXISTS Item (
-  ItemId      INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  OwnerId     INTEGER NOT NULL REFERENCES User (UserId) ON DELETE CASCADE,
-  CategoryId  INTEGER NOT NULL REFERENCES Category (CategoryId),
-  Title       TEXT NOT NULL,
-  Description TEXT NOT NULL DEFAULT '',
-  Condition   TEXT NOT NULL DEFAULT 'good',  -- mint | good | fair | worn
+CREATE TABLE IF NOT EXISTS item (
+  itemid      BIGSERIAL PRIMARY KEY,
+  ownerid     BIGINT NOT NULL REFERENCES "user" (userid) ON DELETE CASCADE,
+  categoryid  BIGINT NOT NULL REFERENCES category (categoryid),
+  title       TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  condition   TEXT NOT NULL DEFAULT 'good',  -- mint | good | fair | worn
   -- 'offer'  = I have this and want to trade it away
   -- 'wanted' = I am looking for this
-  Shelf       TEXT NOT NULL DEFAULT 'offer',
-  Traded      INTEGER NOT NULL DEFAULT 0,    -- 1 once it went through a trade
-  CreatedAt   TEXT NOT NULL DEFAULT (datetime('now'))
-) STRICT;
+  shelf       TEXT NOT NULL DEFAULT 'offer',
+  traded      BOOLEAN NOT NULL DEFAULT false,
+  createdat   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
-CREATE INDEX IF NOT EXISTS IdxItemOwner    ON Item (OwnerId);
-CREATE INDEX IF NOT EXISTS IdxItemCategory ON Item (CategoryId);
-CREATE INDEX IF NOT EXISTS IdxItemShelf    ON Item (Shelf);
+CREATE INDEX IF NOT EXISTS idx_item_owner    ON item (ownerid);
+CREATE INDEX IF NOT EXISTS idx_item_category ON item (categoryid);
+CREATE INDEX IF NOT EXISTS idx_item_shelf    ON item (shelf);
 
 -- Free-form tags on an item ("first edition", "holographic", ...)
-CREATE TABLE IF NOT EXISTS Tag (
-  TagId INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  Name  TEXT NOT NULL UNIQUE COLLATE NOCASE
-) STRICT;
+CREATE TABLE IF NOT EXISTS tag (
+  tagid BIGSERIAL PRIMARY KEY,
+  name  TEXT NOT NULL
+);
 
-CREATE TABLE IF NOT EXISTS ItemTag (
-  ItemId INTEGER NOT NULL REFERENCES Item (ItemId) ON DELETE CASCADE,
-  TagId  INTEGER NOT NULL REFERENCES Tag (TagId) ON DELETE CASCADE,
-  PRIMARY KEY (ItemId, TagId)
-) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tag_name_lower ON tag (lower(name));
+
+CREATE TABLE IF NOT EXISTS itemtag (
+  itemid BIGINT NOT NULL REFERENCES item (itemid) ON DELETE CASCADE,
+  tagid  BIGINT NOT NULL REFERENCES tag (tagid) ON DELETE CASCADE,
+  PRIMARY KEY (itemid, tagid)
+);
 
 -- ---------------------------------------------------------------- saved items
 
-CREATE TABLE IF NOT EXISTS SavedItem (
-  UserId  INTEGER NOT NULL REFERENCES User (UserId) ON DELETE CASCADE,
-  ItemId  INTEGER NOT NULL REFERENCES Item (ItemId) ON DELETE CASCADE,
-  SavedAt TEXT NOT NULL DEFAULT (datetime('now')),
-  PRIMARY KEY (UserId, ItemId)
-) STRICT;
+CREATE TABLE IF NOT EXISTS saveditem (
+  userid  BIGINT NOT NULL REFERENCES "user" (userid) ON DELETE CASCADE,
+  itemid  BIGINT NOT NULL REFERENCES item (itemid) ON DELETE CASCADE,
+  savedat TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (userid, itemid)
+);
 
 -- ---------------------------------------------------------------- trades
 
 -- One proposal: "my item for your item".
 -- Status: pending -> accepted | declined | cancelled
-CREATE TABLE IF NOT EXISTS Trade (
-  TradeId       INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-  ProposerId    INTEGER NOT NULL REFERENCES User (UserId) ON DELETE CASCADE,
-  ReceiverId    INTEGER NOT NULL REFERENCES User (UserId) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS trade (
+  tradeid       BIGSERIAL PRIMARY KEY,
+  proposerid    BIGINT NOT NULL REFERENCES "user" (userid) ON DELETE CASCADE,
+  receiverid    BIGINT NOT NULL REFERENCES "user" (userid) ON DELETE CASCADE,
   -- the proposer offers this item of theirs...
-  OfferedItemId INTEGER NOT NULL REFERENCES Item (ItemId) ON DELETE CASCADE,
+  offereditemid BIGINT NOT NULL REFERENCES item (itemid) ON DELETE CASCADE,
   -- ...for this item of the receiver's
-  WantedItemId  INTEGER NOT NULL REFERENCES Item (ItemId) ON DELETE CASCADE,
-  Message       TEXT NOT NULL DEFAULT '',
-  Status        TEXT NOT NULL DEFAULT 'pending',
-  CreatedAt     TEXT NOT NULL DEFAULT (datetime('now')),
-  RespondedAt   TEXT
-) STRICT;
+  wanteditemid  BIGINT NOT NULL REFERENCES item (itemid) ON DELETE CASCADE,
+  message       TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'pending',
+  createdat     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  respondedat   TIMESTAMPTZ
+);
 
-CREATE INDEX IF NOT EXISTS IdxTradeProposer ON Trade (ProposerId);
-CREATE INDEX IF NOT EXISTS IdxTradeReceiver ON Trade (ReceiverId);
-CREATE INDEX IF NOT EXISTS IdxTradeStatus   ON Trade (Status);
+CREATE INDEX IF NOT EXISTS idx_trade_proposer ON trade (proposerid);
+CREATE INDEX IF NOT EXISTS idx_trade_receiver ON trade (receiverid);
+CREATE INDEX IF NOT EXISTS idx_trade_status   ON trade (status);
 
 -- ---------------------------------------------------------------- categories
 
-INSERT OR IGNORE INTO Category (Name, Emoji) VALUES
+INSERT INTO category (name, emoji) VALUES
   ('Books', '📚'),
   ('Trading cards', '🃏'),
   ('Vinyl records', '🎵'),
@@ -111,4 +116,5 @@ INSERT OR IGNORE INTO Category (Name, Emoji) VALUES
   ('Electronics', '🎮'),
   ('Comics', '💥'),
   ('Stamps & coins', '🪙'),
-  ('Other', '📦');
+  ('Other', '📦')
+ON CONFLICT (name) DO NOTHING;

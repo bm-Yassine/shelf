@@ -16,12 +16,13 @@ var (
 )
 
 const tradeSelect = `
-SELECT TradeId, ProposerId, p.Name, ReceiverId, r.Name,
-       OfferedItemId, WantedItemId, Message, Status, Trade.CreatedAt,
-       COALESCE(RespondedAt, '')
-  FROM Trade
-       JOIN User p ON p.UserId = Trade.ProposerId
-       JOIN User r ON r.UserId = Trade.ReceiverId`
+SELECT tradeid, proposerid, p.name, receiverid, r.name,
+       offereditemid, wanteditemid, message, status,
+       to_char(trade.createdat, ` + tsFormat + `),
+       COALESCE(to_char(trade.respondedat, ` + tsFormat + `), '')
+  FROM trade
+       JOIN "user" p ON p.userid = trade.proposerid
+       JOIN "user" r ON r.userid = trade.receiverid`
 
 func scanTradeRow(row interface{ Scan(...any) error }) (Trade, int64, int64, error) {
 	var (
@@ -60,17 +61,14 @@ func (s *Store) ProposeTrade(proposerId, offeredItemId, wantedItemId int64, mess
 		return Trade{}, ErrItemUnavailab
 	}
 
-	res, err := s.DB.Exec(
-		`INSERT INTO Trade (ProposerId, ReceiverId, OfferedItemId, WantedItemId, Message)
-		 VALUES (?, ?, ?, ?, ?)`,
+	var id int64
+	err = s.DB.QueryRow(
+		`INSERT INTO trade (proposerid, receiverid, offereditemid, wanteditemid, message)
+		 VALUES ($1, $2, $3, $4, $5) RETURNING tradeid`,
 		proposerId, wanted.OwnerId, offeredItemId, wantedItemId, message,
-	)
+	).Scan(&id)
 	if err != nil {
 		return Trade{}, fmt.Errorf("inserting trade: %w", err)
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		return Trade{}, err
 	}
 	return s.TradeById(id, proposerId)
 }
@@ -93,9 +91,10 @@ func (s *Store) RespondToTrade(tradeId, userId int64, accept bool) (Trade, error
 		status = TradeAccepted
 	}
 
+	now := time.Now().UTC()
 	_, err = s.DB.Exec(
-		`UPDATE Trade SET Status = ?, RespondedAt = ? WHERE TradeId = ?`,
-		status, time.Now().UTC().Format(time.RFC3339), tradeId,
+		`UPDATE trade SET status = $1, respondedat = $2 WHERE tradeid = $3`,
+		status, now, tradeId,
 	)
 	if err != nil {
 		return Trade{}, err
@@ -105,17 +104,16 @@ func (s *Store) RespondToTrade(tradeId, userId int64, accept bool) (Trade, error
 		// both items are spoken for now, and any other pending proposal
 		// involving them is no longer meaningful
 		if _, err := s.DB.Exec(
-			`UPDATE Item SET Traded = 1 WHERE ItemId IN (?, ?)`,
+			`UPDATE item SET traded = true WHERE itemid IN ($1, $2)`,
 			trade.OfferedItem.Id, trade.WantedItem.Id,
 		); err != nil {
 			return Trade{}, err
 		}
 		if _, err := s.DB.Exec(
-			`UPDATE Trade SET Status = ?, RespondedAt = ?
-			  WHERE Status = ? AND TradeId != ?
-			    AND (OfferedItemId IN (?, ?) OR WantedItemId IN (?, ?))`,
-			TradeCancelled, time.Now().UTC().Format(time.RFC3339), TradePending, tradeId,
-			trade.OfferedItem.Id, trade.WantedItem.Id,
+			`UPDATE trade SET status = $1, respondedat = $2
+			  WHERE status = $3 AND tradeid <> $4
+			    AND (offereditemid IN ($5, $6) OR wanteditemid IN ($5, $6))`,
+			TradeCancelled, now, TradePending, tradeId,
 			trade.OfferedItem.Id, trade.WantedItem.Id,
 		); err != nil {
 			return Trade{}, err
@@ -139,8 +137,8 @@ func (s *Store) CancelTrade(tradeId, userId int64) (Trade, error) {
 	}
 
 	_, err = s.DB.Exec(
-		`UPDATE Trade SET Status = ?, RespondedAt = ? WHERE TradeId = ?`,
-		TradeCancelled, time.Now().UTC().Format(time.RFC3339), tradeId,
+		`UPDATE trade SET status = $1, respondedat = $2 WHERE tradeid = $3`,
+		TradeCancelled, time.Now().UTC(), tradeId,
 	)
 	if err != nil {
 		return Trade{}, err
@@ -151,7 +149,7 @@ func (s *Store) CancelTrade(tradeId, userId int64) (Trade, error) {
 // TradeById loads a trade. viewerId decides whether contact details come along:
 // only participants of an *accepted* trade see the other person's details.
 func (s *Store) TradeById(tradeId, viewerId int64) (Trade, error) {
-	row := s.DB.QueryRow(tradeSelect+"\n WHERE TradeId = ?", tradeId)
+	row := s.DB.QueryRow(tradeSelect+"\n WHERE tradeid = $1", tradeId)
 	trade, offeredId, wantedId, err := scanTradeRow(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Trade{}, ErrNotFound
@@ -176,8 +174,8 @@ func (s *Store) TradeById(tradeId, viewerId int64) (Trade, error) {
 // TradesForUser lists everything the user is involved in, newest first.
 func (s *Store) TradesForUser(userId int64) ([]Trade, error) {
 	rows, err := s.DB.Query(
-		tradeSelect+"\n WHERE ProposerId = ? OR ReceiverId = ?\n ORDER BY Trade.CreatedAt DESC, TradeId DESC",
-		userId, userId,
+		tradeSelect+"\n WHERE proposerid = $1 OR receiverid = $1\n ORDER BY trade.createdat DESC, tradeid DESC",
+		userId,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("querying trades: %w", err)

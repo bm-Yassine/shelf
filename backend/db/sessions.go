@@ -21,8 +21,8 @@ func (s *Store) NewSession(userId int64) (string, time.Time, error) {
 	expires := time.Now().Add(SessionDuration)
 
 	_, err := s.DB.Exec(
-		`INSERT INTO Session (Token, UserId, ExpiresAt) VALUES (?, ?, ?)`,
-		token, userId, expires.UTC().Format(time.RFC3339),
+		`INSERT INTO session (token, userid, expiresat) VALUES ($1, $2, $3)`,
+		token, userId, expires.UTC(),
 	)
 	if err != nil {
 		return "", time.Time{}, err
@@ -36,34 +36,27 @@ func (s *Store) UserForSession(token string) (User, error) {
 		return User{}, ErrNotFound
 	}
 
-	var (
-		userId    int64
-		expiresAt string
+	var userId int64
+	row := s.DB.QueryRow(
+		`SELECT userid FROM session WHERE token = $1 AND expiresat > now()`, token,
 	)
-	row := s.DB.QueryRow(`SELECT UserId, ExpiresAt FROM Session WHERE Token = ?`, token)
-	if err := row.Scan(&userId, &expiresAt); err != nil {
+	if err := row.Scan(&userId); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return User{}, ErrNotFound
 		}
 		return User{}, err
 	}
 
-	expiry, err := time.Parse(time.RFC3339, expiresAt)
-	if err != nil || time.Now().After(expiry) {
-		_ = s.DeleteSession(token)
-		return User{}, ErrNotFound
-	}
-
 	return s.UserById(userId)
 }
 
 func (s *Store) DeleteSession(token string) error {
-	_, err := s.DB.Exec(`DELETE FROM Session WHERE Token = ?`, token)
+	_, err := s.DB.Exec(`DELETE FROM session WHERE token = $1`, token)
 	return err
 }
 
 // PurgeExpiredSessions is called on startup to keep the table tidy.
 func (s *Store) PurgeExpiredSessions() error {
-	_, err := s.DB.Exec(`DELETE FROM Session WHERE ExpiresAt < ?`, time.Now().UTC().Format(time.RFC3339))
+	_, err := s.DB.Exec(`DELETE FROM session WHERE expiresat < now()`)
 	return err
 }

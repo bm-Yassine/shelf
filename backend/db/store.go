@@ -1,35 +1,34 @@
 // Package db is the data layer of the collectors' exchange.
 //
 // Everything that touches SQL lives here; the HTTP layer only ever sees the
-// structs below. SQLite is opened in WAL mode with a busy timeout, and the
-// pool is limited to a single connection - writes are serialized, which is
-// plenty for this app and keeps "database is locked" from ever happening.
+// structs below. PostgreSQL via pgx's database/sql driver - pure Go, so the
+// binary still builds without cgo.
 package db
 
 import (
 	"database/sql"
 	"fmt"
 	"os"
+	"time"
 
-	_ "modernc.org/sqlite"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type Store struct {
 	DB *sql.DB
 }
 
-// Open opens (and creates if needed) the database at path and applies schema.sql.
-func Open(path, schemaPath string) (*Store, error) {
-	dsn := fmt.Sprintf(
-		"file:%s?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)",
-		path,
-	)
-
-	sqlDB, err := sql.Open("sqlite", dsn)
+// Open connects to Postgres and applies schema.sql (idempotent).
+func Open(dsn, schemaPath string) (*Store, error) {
+	sqlDB, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("opening database: %w", err)
 	}
-	sqlDB.SetMaxOpenConns(1)
+
+	// small pool: free Postgres tiers cap connections quite low
+	sqlDB.SetMaxOpenConns(10)
+	sqlDB.SetMaxIdleConns(2)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 
 	if err := sqlDB.Ping(); err != nil {
 		return nil, fmt.Errorf("connecting to database: %w", err)
@@ -144,3 +143,7 @@ func ValidCondition(c string) bool {
 	}
 	return false
 }
+
+// timestamps are handed to the frontend as plain strings; this is the SQL
+// snippet that formats them, used in every SELECT
+const tsFormat = `'YYYY-MM-DD HH24:MI:SS'`

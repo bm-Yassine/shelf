@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -23,23 +24,31 @@ type ItemFilter struct {
 }
 
 const itemSelect = `
-SELECT Item.ItemId, Item.OwnerId, User.Name, Item.CategoryId, Category.Name, Category.Emoji,
-       Item.Title, Item.Description, Item.Condition, Item.Shelf, Item.Traded, Item.CreatedAt
-  FROM Item
-       JOIN User ON User.UserId = Item.OwnerId
-       JOIN Category ON Category.CategoryId = Item.CategoryId`
+SELECT item.itemid, item.ownerid, "user".name, item.categoryid, category.name, category.emoji,
+       item.title, item.description, item.condition, item.shelf, item.traded,
+       to_char(item.createdat, ` + tsFormat + `)
+  FROM item
+       JOIN "user" ON "user".userid = item.ownerid
+       JOIN category ON category.categoryid = item.categoryid`
 
 func scanItem(rows interface{ Scan(...any) error }) (Item, error) {
 	var it Item
-	var traded int
 	err := rows.Scan(
 		&it.Id, &it.OwnerId, &it.OwnerName,
 		&it.Category.Id, &it.Category.Name, &it.Category.Emoji,
-		&it.Title, &it.Description, &it.Condition, &it.Shelf, &traded, &it.CreatedAt,
+		&it.Title, &it.Description, &it.Condition, &it.Shelf, &it.Traded, &it.CreatedAt,
 	)
-	it.Traded = traded == 1
 	it.Tags = []string{}
 	return it, err
+}
+
+// placeholders builds "$1, $2, ..." starting at `from`, for an IN clause.
+func placeholders(count, from int) string {
+	parts := make([]string, count)
+	for i := range parts {
+		parts[i] = "$" + strconv.Itoa(from+i)
+	}
+	return strings.Join(parts, ",")
 }
 
 // Items runs a filtered search. viewerId (0 when logged out) is used to fill
@@ -49,41 +58,44 @@ func (s *Store) Items(f ItemFilter, viewerId int64) ([]Item, error) {
 		where []string
 		args  []any
 	)
+	next := func() string {
+		return "$" + strconv.Itoa(len(args)+1)
+	}
 
 	if f.Query != "" {
-		where = append(where, `(Item.Title LIKE ? OR Item.Description LIKE ?)`)
 		like := "%" + f.Query + "%"
+		where = append(where, fmt.Sprintf("(item.title ILIKE %s OR item.description ILIKE %s)", next(), "$"+strconv.Itoa(len(args)+2)))
 		args = append(args, like, like)
 	}
 	if f.Seller != "" {
-		where = append(where, `User.Name = ?`)
+		where = append(where, `lower("user".name) = lower(`+next()+`)`)
 		args = append(args, f.Seller)
 	}
 	if f.CategoryId > 0 {
-		where = append(where, `Item.CategoryId = ?`)
+		where = append(where, `item.categoryid = `+next())
 		args = append(args, f.CategoryId)
 	}
 	if f.Shelf != "" {
-		where = append(where, `Item.Shelf = ?`)
+		where = append(where, `item.shelf = `+next())
 		args = append(args, f.Shelf)
 	}
 	if f.Condition != "" {
-		where = append(where, `Item.Condition = ?`)
+		where = append(where, `item.condition = `+next())
 		args = append(args, f.Condition)
 	}
 	if f.Tag != "" {
-		where = append(where, `Item.ItemId IN (
-			SELECT ItemTag.ItemId FROM ItemTag
-			  JOIN Tag ON Tag.TagId = ItemTag.TagId
-			 WHERE Tag.Name = ?)`)
+		where = append(where, `item.itemid IN (
+			SELECT itemtag.itemid FROM itemtag
+			  JOIN tag ON tag.tagid = itemtag.tagid
+			 WHERE lower(tag.name) = lower(`+next()+`))`)
 		args = append(args, f.Tag)
 	}
 	if f.SavedBy > 0 {
-		where = append(where, `Item.ItemId IN (SELECT ItemId FROM SavedItem WHERE UserId = ?)`)
+		where = append(where, `item.itemid IN (SELECT itemid FROM saveditem WHERE userid = `+next()+`)`)
 		args = append(args, f.SavedBy)
 	}
 	if f.ExcludeOwn > 0 {
-		where = append(where, `Item.OwnerId != ?`)
+		where = append(where, `item.ownerid <> `+next())
 		args = append(args, f.ExcludeOwn)
 	}
 
@@ -91,7 +103,7 @@ func (s *Store) Items(f ItemFilter, viewerId int64) ([]Item, error) {
 	if len(where) > 0 {
 		query += "\n WHERE " + strings.Join(where, " AND ")
 	}
-	query += "\n ORDER BY Item.CreatedAt DESC, Item.ItemId DESC"
+	query += "\n ORDER BY item.createdat DESC, item.itemid DESC"
 
 	if f.Limit > 0 {
 		query += fmt.Sprintf("\n LIMIT %d OFFSET %d", f.Limit, f.Offset)
@@ -127,7 +139,7 @@ func (s *Store) Items(f ItemFilter, viewerId int64) ([]Item, error) {
 }
 
 func (s *Store) ItemById(id int64, viewerId int64) (Item, error) {
-	row := s.DB.QueryRow(itemSelect+"\n WHERE Item.ItemId = ?", id)
+	row := s.DB.QueryRow(itemSelect+"\n WHERE item.itemid = $1", id)
 	it, err := scanItem(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Item{}, ErrNotFound
@@ -156,18 +168,16 @@ func (s *Store) attachTags(items []Item) error {
 
 	ids := make([]any, len(items))
 	byId := make(map[int64]*Item, len(items))
-	placeholders := make([]string, len(items))
 	for i := range items {
 		ids[i] = items[i].Id
-		placeholders[i] = "?"
 		byId[items[i].Id] = &items[i]
 	}
 
 	query := `
-SELECT ItemTag.ItemId, Tag.Name
-  FROM ItemTag
-       JOIN Tag ON Tag.TagId = ItemTag.TagId
- WHERE ItemTag.ItemId IN (` + strings.Join(placeholders, ",") + `)`
+SELECT itemtag.itemid, tag.name
+  FROM itemtag
+       JOIN tag ON tag.tagid = itemtag.tagid
+ WHERE itemtag.itemid IN (` + placeholders(len(items), 1) + `)`
 
 	rows, err := s.DB.Query(query, ids...)
 	if err != nil {
@@ -196,16 +206,14 @@ func (s *Store) attachSaved(items []Item, viewerId int64) error {
 
 	args := make([]any, 0, len(items)+1)
 	args = append(args, viewerId)
-	placeholders := make([]string, len(items))
 	byId := make(map[int64]*Item, len(items))
 	for i := range items {
 		args = append(args, items[i].Id)
-		placeholders[i] = "?"
 		byId[items[i].Id] = &items[i]
 	}
 
-	query := `SELECT ItemId FROM SavedItem WHERE UserId = ? AND ItemId IN (` +
-		strings.Join(placeholders, ",") + `)`
+	query := `SELECT itemid FROM saveditem WHERE userid = $1 AND itemid IN (` +
+		placeholders(len(items), 2) + `)`
 
 	rows, err := s.DB.Query(query, args...)
 	if err != nil {
@@ -227,17 +235,14 @@ func (s *Store) attachSaved(items []Item, viewerId int64) error {
 
 // CreateItem adds a listing owned by ownerId.
 func (s *Store) CreateItem(ownerId, categoryId int64, title, description, condition, shelf string, tags []string) (Item, error) {
-	res, err := s.DB.Exec(
-		`INSERT INTO Item (OwnerId, CategoryId, Title, Description, Condition, Shelf)
-		 VALUES (?, ?, ?, ?, ?, ?)`,
+	var id int64
+	err := s.DB.QueryRow(
+		`INSERT INTO item (ownerid, categoryid, title, description, condition, shelf)
+		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING itemid`,
 		ownerId, categoryId, title, description, condition, shelf,
-	)
+	).Scan(&id)
 	if err != nil {
 		return Item{}, fmt.Errorf("inserting item: %w", err)
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		return Item{}, err
 	}
 
 	if err := s.setItemTags(id, tags); err != nil {
@@ -252,15 +257,23 @@ func (s *Store) setItemTags(itemId int64, tags []string) error {
 		if tag == "" {
 			continue
 		}
-		if _, err := s.DB.Exec(`INSERT OR IGNORE INTO Tag (Name) VALUES (?)`, tag); err != nil {
-			return fmt.Errorf("inserting tag: %w", err)
-		}
+
 		var tagId int64
-		if err := s.DB.QueryRow(`SELECT TagId FROM Tag WHERE Name = ?`, tag).Scan(&tagId); err != nil {
+		// find it case-insensitively first, insert only when it's new
+		err := s.DB.QueryRow(`SELECT tagid FROM tag WHERE lower(name) = lower($1)`, tag).Scan(&tagId)
+		if errors.Is(err, sql.ErrNoRows) {
+			if err := s.DB.QueryRow(
+				`INSERT INTO tag (name) VALUES ($1) RETURNING tagid`, tag,
+			).Scan(&tagId); err != nil {
+				return fmt.Errorf("inserting tag: %w", err)
+			}
+		} else if err != nil {
 			return fmt.Errorf("finding tag: %w", err)
 		}
+
 		if _, err := s.DB.Exec(
-			`INSERT OR IGNORE INTO ItemTag (ItemId, TagId) VALUES (?, ?)`, itemId, tagId,
+			`INSERT INTO itemtag (itemid, tagid) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+			itemId, tagId,
 		); err != nil {
 			return fmt.Errorf("linking tag: %w", err)
 		}
@@ -271,14 +284,14 @@ func (s *Store) setItemTags(itemId int64, tags []string) error {
 // UpdateItem edits a listing. The caller must already have checked ownership.
 func (s *Store) UpdateItem(itemId, categoryId int64, title, description, condition, shelf string, tags []string) (Item, error) {
 	_, err := s.DB.Exec(
-		`UPDATE Item SET CategoryId = ?, Title = ?, Description = ?, Condition = ?, Shelf = ?
-		  WHERE ItemId = ?`,
+		`UPDATE item SET categoryid = $1, title = $2, description = $3, condition = $4, shelf = $5
+		  WHERE itemid = $6`,
 		categoryId, title, description, condition, shelf, itemId,
 	)
 	if err != nil {
 		return Item{}, err
 	}
-	if _, err := s.DB.Exec(`DELETE FROM ItemTag WHERE ItemId = ?`, itemId); err != nil {
+	if _, err := s.DB.Exec(`DELETE FROM itemtag WHERE itemid = $1`, itemId); err != nil {
 		return Item{}, err
 	}
 	if err := s.setItemTags(itemId, tags); err != nil {
@@ -292,12 +305,12 @@ func (s *Store) UpdateItem(itemId, categoryId int64, title, description, conditi
 // The old version deleted by (item name, user name), which wiped every item
 // with the same name the user owned.
 func (s *Store) DeleteItem(itemId int64) error {
-	_, err := s.DB.Exec(`DELETE FROM Item WHERE ItemId = ?`, itemId)
+	_, err := s.DB.Exec(`DELETE FROM item WHERE itemid = $1`, itemId)
 	return err
 }
 
 func (s *Store) Categories() ([]Category, error) {
-	rows, err := s.DB.Query(`SELECT CategoryId, Name, Emoji FROM Category ORDER BY CategoryId`)
+	rows, err := s.DB.Query(`SELECT categoryid, name, emoji FROM category ORDER BY categoryid`)
 	if err != nil {
 		return nil, err
 	}
@@ -317,9 +330,9 @@ func (s *Store) Categories() ([]Category, error) {
 // Sellers lists users who currently have at least one listing, for the filter.
 func (s *Store) Sellers() ([]string, error) {
 	rows, err := s.DB.Query(`
-SELECT DISTINCT User.Name
-  FROM Item JOIN User ON User.UserId = Item.OwnerId
- ORDER BY User.Name COLLATE NOCASE`)
+SELECT DISTINCT "user".name
+  FROM item JOIN "user" ON "user".userid = item.ownerid
+ ORDER BY "user".name`)
 	if err != nil {
 		return nil, err
 	}

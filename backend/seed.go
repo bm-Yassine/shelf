@@ -10,7 +10,7 @@ import (
 // app has something to show on a fresh checkout. Run with SEED=true.
 func seed(store *db.Store) error {
 	var count int
-	if err := store.DB.QueryRow(`SELECT COUNT(*) FROM User`).Scan(&count); err != nil {
+	if err := store.DB.QueryRow(`SELECT COUNT(*) FROM "user"`).Scan(&count); err != nil {
 		return err
 	}
 	if count > 0 {

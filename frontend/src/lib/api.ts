@@ -1,6 +1,9 @@
 // Typed client for the Go API. Every call sends the session cookie.
-
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+//
+// Requests go to /api on this same origin; next.config.ts proxies them to the
+// Go server (API_ORIGIN). Same-origin means the cookie is first-party, so no
+// CORS and nothing for a browser's third-party-cookie policy to block.
+const BASE = "";
 
 export type User = {
   id: number;
