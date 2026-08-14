@@ -1,33 +1,59 @@
+// Command server is the API behind the collectors' exchange.
 package main
 
 import (
 	"log"
 	"net/http"
+	"os"
+	"time"
 
-	"database/sql"
-
-	_ "modernc.org/sqlite"
+	"server/db"
 )
 
-type app struct {
-	DB *sql.DB
+func env(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
 }
 
 func main() {
-	db, err := sql.Open("sqlite", `item_exchange.db`)
+	var (
+		port        = env("PORT", "8080")
+		dbPath      = env("DB_PATH", "exchange.db")
+		schemaPath  = env("SCHEMA_PATH", "schema.sql")
+		allowOrigin = env("ALLOW_ORIGIN", "http://localhost:3000")
+		secure      = os.Getenv("SECURE_COOKIES") == "true"
+	)
+
+	store, err := db.Open(dbPath, schemaPath)
 	if err != nil {
-		log.Fatalf("error opening DB: %v\n", err)
+		log.Fatalf("database: %v", err)
+	}
+	defer store.Close()
+
+	if err := store.PurgeExpiredSessions(); err != nil {
+		log.Printf("could not purge old sessions: %v", err)
 	}
 
-	app := app{
-		DB: db,
+	if os.Getenv("SEED") == "true" {
+		if err := seed(store); err != nil {
+			log.Fatalf("seeding: %v", err)
+		}
+		log.Println("seeded demo data")
 	}
 
-	server := http.Server{
-		Addr:    ":8080",
-		Handler: app.routes(),
+	application := &app{store: store, allowOrigin: allowOrigin, secure: secure}
+
+	server := &http.Server{
+		Addr:              ":" + port,
+		Handler:           application.routes(),
+		ReadHeaderTimeout: 10 * time.Second,
+		WriteTimeout:      30 * time.Second,
 	}
 
-	log.Println("Server started on port :8080")
-	server.ListenAndServe()
+	log.Printf("collectors' exchange API on http://localhost:%s (allowing %s)", port, allowOrigin)
+	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		log.Fatalf("server: %v", err)
+	}
 }

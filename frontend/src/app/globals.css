@@ -2,40 +2,90 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A collector's cabinet: warm paper, deep green, brass accents. */
 :root {
-  /* Default variables (light mode) */
-  --background: #E2F1E7;
-  --foreground: #171717;
-  --c-100: #243642;
-  --c-80: #374e60;
-  --c-60: #387478;
-  --c-30: #629584;
-  --searchtext:#8fc7b4;
-  --inputhover:#243642;
-  --boxhover:#629584;
-  --accept:#77ff77d8;
-  --notaccept:#ff6363;
-  --refresh: #7ab9e2;
+  --paper: #f7f1e6;
+  --paper-raised: #fffaf2;
+  --ink: #2c2a26;
+  --muted: #7a736a;
+  --line: #e2d8c8;
+  --green: #2f5d50;
+  --green-soft: #e4efe9;
+  --brass: #b8863d;
+  --plum: #7a3f52;
 }
 
-.darkmode {
-  --background: #374e60;
-  --foreground: #E2F1E7;
-  --c-100: #243642;
-  --c-80: #2d4758;
-  --c-60: #1e3440;
-  --c-30: #dee4e5;
-  --searchtext:#E2F1E7;
-  --inputhover:#629584;
-  --boxhover:#629584;
-  --accept:#34bb34d8;
-  --notaccept:#a32e2e;
-  --refresh: #4b728c;
+.dark {
+  --paper: #191714;
+  --paper-raised: #221f1b;
+  --ink: #efe8dc;
+  --muted: #a49a8c;
+  --line: #34302a;
+  --green: #7fbfa8;
+  --green-soft: #23312c;
+  --brass: #d8ad69;
+  --plum: #c98fa4;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+h1, h2, h3, .serif {
+  font-family: "Iowan Old Style", Georgia, ui-serif, serif;
+}
+
+@layer components {
+  .card {
+    background-color: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition;
+    background-color: var(--green);
+    color: #fff;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition;
+    background-color: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover { background-color: var(--green-soft); }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition;
+    background-color: transparent;
+    color: var(--plum);
+    border: 1px solid var(--line);
+  }
+  .btn-danger:hover { background-color: var(--green-soft); }
+
+  .input {
+    @apply w-full rounded-lg px-3 py-2 text-sm outline-none transition;
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .input:focus { border-color: var(--green); }
+
+  .label {
+    @apply mb-1 block text-sm font-medium;
+    color: var(--muted);
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs;
+    background-color: var(--green-soft);
+    color: var(--green);
+  }
+
+  .muted { color: var(--muted); }
+}

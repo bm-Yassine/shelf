@@ -1,1 +1,20 @@
-*.exe
+# databases (they hold real users' emails and password hashes)
+*.db
+*.db-shm
+*.db-wal
+
+# go build output
+backend/shelf
+backend/server
+
+# node / next
+node_modules/
+.next/
+out/
+.env*.local
+
+# editor / OS
+.DS_Store
+.vscode/
+.idea/
+.claude/
