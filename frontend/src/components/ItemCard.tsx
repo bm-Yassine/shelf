@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, type Item } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { loginHref, useAuth } from "@/lib/auth";
 
 const conditionLabel: Record<Item["condition"], string> = {
   mint: "mint",
@@ -14,6 +15,7 @@ const conditionLabel: Record<Item["condition"], string> = {
 
 export function ItemCard({ item, onChange }: { item: Item; onChange?: () => void }) {
   const { me } = useAuth();
+  const router = useRouter();
   const [saved, setSaved] = useState(item.saved);
   const [busy, setBusy] = useState(false);
 
@@ -21,7 +23,12 @@ export function ItemCard({ item, onChange }: { item: Item; onChange?: () => void
 
   async function toggleSave(e: React.MouseEvent) {
     e.preventDefault();
-    if (!me || busy) return;
+    // browsing logged out is fine - acting isn't, so go log in and come back
+    if (!me) {
+      router.push(loginHref());
+      return;
+    }
+    if (busy) return;
     setBusy(true);
     try {
       if (saved) {
@@ -46,11 +53,12 @@ export function ItemCard({ item, onChange }: { item: Item; onChange?: () => void
         <div className="flex items-center gap-1">
           {item.shelf === "wanted" && <span className="chip">looking for</span>}
           {item.traded && <span className="chip">traded</span>}
-          {me && !isMine && (
+          {!isMine && (
             <button
               onClick={toggleSave}
               disabled={busy}
               aria-label={saved ? "Remove from saved" : "Save item"}
+              title={me ? undefined : "Log in to save this"}
               className="rounded-full px-2 py-1 text-lg leading-none transition"
               style={{ color: saved ? "var(--plum)" : "var(--muted)" }}
             >

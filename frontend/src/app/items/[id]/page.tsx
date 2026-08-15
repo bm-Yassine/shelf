@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Item } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { loginHref, useAuth } from "@/lib/auth";
 
 export default function ItemPage() {
   const params = useParams<{ id: string }>();
@@ -132,8 +132,13 @@ export default function ItemPage() {
         {!me ? (
           <>
             <h2 className="serif text-lg font-semibold">Want this?</h2>
-            <p className="mt-1 text-sm muted">Join to offer a swap or save it for later.</p>
-            <Link href="/register" className="btn mt-4 w-full">
+            <p className="mt-1 text-sm muted">
+              Log in to offer a swap or save it for later — you&apos;ll come straight back here.
+            </p>
+            <Link href={loginHref(`/items/${item.id}`)} className="btn mt-4 w-full">
+              Log in
+            </Link>
+            <Link href={`/register?next=${encodeURIComponent(`/items/${item.id}`)}`} className="btn-ghost mt-2 w-full">
               Create an account
             </Link>
           </>

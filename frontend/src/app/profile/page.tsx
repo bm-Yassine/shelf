@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { loginHref, useAuth } from "@/lib/auth";
 
 export default function MyProfilePage() {
   const { me, loading, refresh } = useAuth();
@@ -15,7 +15,7 @@ export default function MyProfilePage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && !me) router.push("/login");
+    if (!loading && !me) router.push(loginHref());
     if (me) setForm({ email: me.email, phone: me.phone, bio: me.user.bio });
   }, [loading, me, router]);
 

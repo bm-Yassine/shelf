@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth";
+import { loginHref, useAuth } from "@/lib/auth";
 import { ItemForm } from "@/components/ItemForm";
 
 export default function NewItemPage() {
@@ -10,7 +10,7 @@ export default function NewItemPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !me) router.push("/login");
+    if (!loading && !me) router.push(loginHref());
   }, [loading, me, router]);
 
   if (loading || !me) return <p className="muted">…</p>;

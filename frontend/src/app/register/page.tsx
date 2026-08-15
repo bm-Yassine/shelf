@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { nextAfterLogin, useAuth } from "@/lib/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -12,6 +12,8 @@ export default function RegisterPage() {
   const [form, setForm] = useState({ name: "", password: "", email: "", phone: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [nextQuery, setNextQuery] = useState("");
+  useEffect(() => setNextQuery(window.location.search), []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -20,7 +22,7 @@ export default function RegisterPage() {
     try {
       await api.register(form);
       await refresh();
-      router.push("/");
+      router.push(nextAfterLogin());
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "could not sign you up");
       setBusy(false);
@@ -107,7 +109,7 @@ export default function RegisterPage() {
 
         <p className="text-center text-sm muted">
           Already have one?{" "}
-          <Link href="/login" className="underline">
+          <Link href={`/login${nextQuery}`} className="underline">
             Log in
           </Link>
         </p>

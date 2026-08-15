@@ -110,11 +110,16 @@ func (a *app) postLogout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "logged out"})
 }
 
-// getMe tells the frontend who is logged in (or 401 when nobody is).
+// getMe tells the frontend who is logged in.
+//
+// Being logged out is a perfectly good answer here, not an error: it replies
+// 200 with a null user. (Returning 401 made every anonymous visitor's browser
+// log a failed request in the console.) Endpoints that actually need an
+// account still answer 401 - see requireAuth.
 func (a *app) getMe(w http.ResponseWriter, r *http.Request) {
 	user, ok := currentUser(r)
 	if !ok {
-		errorJSON(w, http.StatusUnauthorized, "not logged in")
+		writeJSON(w, http.StatusOK, map[string]any{"user": nil})
 		return
 	}
 	writeJSON(w, http.StatusOK, authResponse{User: user, Email: user.Email, Phone: user.Phone})

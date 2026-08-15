@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Item } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { loginHref, useAuth } from "@/lib/auth";
 import { ItemCard } from "@/components/ItemCard";
 
 export default function ShelfPage() {
@@ -22,7 +22,7 @@ export default function ShelfPage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && !me) router.push("/login");
+    if (!authLoading && !me) router.push(loginHref());
     if (me) void load();
   }, [authLoading, me, router, load]);
 

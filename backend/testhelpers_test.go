@@ -38,13 +38,26 @@ func testDatabaseURL() string {
 func freshTestDatabase(t *testing.T) *db.Store {
 	t.Helper()
 
+	// If TEST_DATABASE_URL is set, an unreachable database is a failure, not a
+	// skip: otherwise the whole suite "passes" while testing nothing, which is
+	// exactly how a broken run can look green.
+	explicit := os.Getenv("TEST_DATABASE_URL") != ""
+	unavailable := func(err error) {
+		t.Helper()
+		if explicit {
+			t.Fatalf("cannot reach Postgres at %s: %v", testDatabaseURL(), err)
+		}
+		t.Skipf("no Postgres available at %s - set TEST_DATABASE_URL to run these (%v)",
+			testDatabaseURL(), err)
+	}
+
 	admin, err := sql.Open("pgx", testDatabaseURL())
 	if err != nil {
-		t.Skipf("no Postgres available (%v)", err)
+		unavailable(err)
 	}
 	if err := admin.Ping(); err != nil {
 		admin.Close()
-		t.Skipf("no Postgres available at %s (%v)", testDatabaseURL(), err)
+		unavailable(err)
 	}
 	defer admin.Close()
 

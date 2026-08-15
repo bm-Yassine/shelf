@@ -142,14 +142,18 @@ func TestRegisterAndSession(t *testing.T) {
 	ts := newTestServer(t)
 	alice := ts.client()
 
-	res, _ := alice.do("GET", "/api/me", nil)
-	if res.StatusCode != http.StatusUnauthorized {
-		t.Errorf("anonymous /api/me: got %d, want 401", res.StatusCode)
+	// logged out is an answer, not an error: 200 with a null user
+	res, body := alice.do("GET", "/api/me", nil)
+	if res.StatusCode != http.StatusOK {
+		t.Errorf("anonymous /api/me: got %d, want 200", res.StatusCode)
+	}
+	if anon := decode[map[string]any](t, body); anon["user"] != nil {
+		t.Errorf("anonymous /api/me returned a user: %v", anon["user"])
 	}
 
 	alice.register("alice")
 
-	res, body := alice.do("GET", "/api/me", nil)
+	res, body = alice.do("GET", "/api/me", nil)
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("/api/me after register: got %d - %s", res.StatusCode, body)
 	}
@@ -162,9 +166,12 @@ func TestRegisterAndSession(t *testing.T) {
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("logout: got %d", res.StatusCode)
 	}
-	res, _ = alice.do("GET", "/api/me", nil)
-	if res.StatusCode != http.StatusUnauthorized {
-		t.Errorf("/api/me after logout: got %d, want 401", res.StatusCode)
+	res, body = alice.do("GET", "/api/me", nil)
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("/api/me after logout: got %d, want 200", res.StatusCode)
+	}
+	if after := decode[map[string]any](t, body); after["user"] != nil {
+		t.Errorf("still logged in after logout: %v", after["user"])
 	}
 }
 

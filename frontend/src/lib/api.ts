@@ -60,6 +60,9 @@ export type Me = {
   phone: string;
 };
 
+// /api/me answers 200 either way: a user, or null when browsing logged out.
+export type MeResponse = Me | { user: null };
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -110,7 +113,7 @@ function toQueryString(query: ItemQuery): string {
 
 export const api = {
   // auth
-  me: () => request<Me>("/api/me"),
+  me: () => request<MeResponse>("/api/me"),
   login: (name: string, password: string) =>
     request<Me>("/api/login", { method: "POST", body: JSON.stringify({ name, password }) }),
   register: (body: { name: string; password: string; email: string; phone: string }) =>
