@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, type Item } from "@/lib/api";
 import { loginHref, useAuth } from "@/lib/auth";
+import { isDemo, withoutNotice } from "@/lib/demo";
 
 const conditionLabel: Record<Item["condition"], string> = {
   mint: "mint",
@@ -51,6 +52,11 @@ export function ItemCard({ item, onChange }: { item: Item; onChange?: () => void
           {item.category.emoji} {item.category.name}
         </span>
         <div className="flex items-center gap-1">
+          {isDemo(item) && (
+            <span className="chip demo-chip" title="Generated sample listing — not a real item">
+              demo
+            </span>
+          )}
           {item.shelf === "wanted" && <span className="chip">looking for</span>}
           {item.traded && <span className="chip">traded</span>}
           {!isMine && (
@@ -71,7 +77,7 @@ export function ItemCard({ item, onChange }: { item: Item; onChange?: () => void
       <h3 className="serif text-lg font-semibold leading-snug">{item.title}</h3>
 
       {item.description && (
-        <p className="mt-1 line-clamp-2 text-sm muted">{item.description}</p>
+        <p className="mt-1 line-clamp-2 text-sm muted">{withoutNotice(item.description)}</p>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs muted">

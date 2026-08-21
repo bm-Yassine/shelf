@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { Logo } from "./Logo";
 
 const links = [
   { href: "/", label: "Browse" },
@@ -44,8 +45,11 @@ export function Nav() {
       style={{ borderColor: "var(--line)", backgroundColor: "color-mix(in srgb, var(--paper) 85%, transparent)" }}
     >
       <nav className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <Link href="/" className="serif text-xl font-bold" style={{ color: "var(--green)" }}>
-          Shelf
+        <Link href="/" className="flex items-center gap-2" aria-label="Shelf - home">
+          <Logo size={30} />
+          <span className="serif text-xl font-bold" style={{ color: "var(--green)" }}>
+            Shelf
+          </span>
         </Link>
 
         {/* on phones the links drop to their own row and scroll sideways */}

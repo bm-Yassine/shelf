@@ -87,5 +87,14 @@ h1, h2, h3, .serif {
     color: var(--green);
   }
 
+  /* generated sample listings wear this, so filler never passes as real */
+  .demo-chip {
+    background-color: transparent;
+    color: var(--brass);
+    border: 1px dashed var(--brass);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
   .muted { color: var(--muted); }
 }

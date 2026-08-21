@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type Item } from "@/lib/api";
 import { loginHref, useAuth } from "@/lib/auth";
+import { isDemo, withoutNotice } from "@/lib/demo";
 
 export default function ItemPage() {
   const params = useParams<{ id: string }>();
@@ -86,6 +87,16 @@ export default function ItemPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <article className="card p-6 lg:col-span-2">
+        {isDemo(item) && (
+          <div
+            className="mb-4 rounded-lg px-4 py-3 text-sm"
+            style={{ backgroundColor: "var(--green-soft)", border: "1px dashed var(--line)" }}
+          >
+            <b>Demo listing.</b> Generated sample data used to fill the site for testing — there is
+            no real item and no real collector behind it.
+          </div>
+        )}
+
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="chip">
             {item.category.emoji} {item.category.name}
@@ -104,7 +115,9 @@ export default function ItemPage() {
           · condition: {item.condition}
         </p>
 
-        {item.description && <p className="mt-4 whitespace-pre-wrap">{item.description}</p>}
+        {withoutNotice(item.description) && (
+          <p className="mt-4 whitespace-pre-wrap">{withoutNotice(item.description)}</p>
+        )}
 
         {item.tags.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">

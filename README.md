@@ -39,7 +39,11 @@ npm install
 npm run dev                 # http://localhost:3000
 ```
 
-The seeded accounts (`mara`, `tomek`, `ines`, `kuba`) all use the password `password123` — handy for trying a trade with yourself in two browsers.
+### Demo data
+
+`SEED=true` fills an empty database with 6 collectors and 30 listings so the site isn't a blank page. All of it is openly marked as fake: accounts are named `demo_*` with `example.invalid` emails, every listing carries a `demo` tag (the UI turns it into a badge and a banner) and every description is stored with a `[DEMO LISTING — generated sample data, not a real item]` prefix. The seeder refuses to run once the database has any users, so it can never overwrite real accounts.
+
+Demo accounts share the password `demo-password-123` — handy for trying a trade with yourself in two browsers.
 
 The browser only ever calls `/api/...` on its own origin; Next forwards those to the Go server (`API_ORIGIN`, default `http://localhost:8080`). That keeps the session cookie first-party, so there's no CORS to configure and nothing for Safari's third-party-cookie blocking to break.
 
@@ -90,12 +94,20 @@ backend/
   db/                               all SQL lives here
   schema.sql                        tables + seed categories
   api_test.go                       end-to-end HTTP tests
+  seed.go                           demo data, clearly labelled as generated
 frontend/
   src/app/                          pages: browse, item, new, shelf, saved, trades, profile, auth
-  src/components/                   Nav, ItemCard, ItemForm
+  src/components/                   Nav, Logo, ItemCard, ItemForm
   src/lib/api.ts                    typed API client
   src/lib/auth.tsx                  session context
+  src/lib/demo.ts                   spots seeded listings so the UI can badge them
+  scripts/logo.mjs                  the logo, drawn once
+  scripts/make-icons.mjs            npm run icons -> favicon + app icons
 ```
+
+## The logo
+
+The mark — two collectibles on a shelf under a swap arc — is drawn once in `frontend/scripts/logo.mjs`. `npm run icons` re-renders `favicon.svg`, `icon-192.png`, `icon-512.png` and `apple-touch-icon.png` from it, and `src/components/Logo.tsx` carries the same shapes for the nav bar, so nothing drifts out of sync.
 
 ## Deploying
 

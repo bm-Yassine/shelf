@@ -50,6 +50,14 @@ export default function BrowsePage() {
         </p>
       </section>
 
+      <p
+        className="mb-6 rounded-lg px-4 py-2.5 text-sm muted"
+        style={{ backgroundColor: "var(--green-soft)", border: "1px dashed var(--line)" }}
+      >
+        Listings marked <span className="chip demo-chip">demo</span> are generated sample data,
+        added to fill the site while it&apos;s being tested. Anything you list yourself is real.
+      </p>
+
       <section className="card mb-6 p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
