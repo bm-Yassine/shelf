@@ -24,6 +24,8 @@ func main() {
 		schemaPath  = env("SCHEMA_PATH", "schema.sql")
 		allowOrigin = env("ALLOW_ORIGIN", "http://localhost:3000")
 		secure      = os.Getenv("SECURE_COOKIES") == "true"
+		claudeKey   = os.Getenv("ANTHROPIC_API_KEY")
+		claudeModel = env("ANTHROPIC_MODEL", "claude-opus-5")
 	)
 
 	store, err := db.Open(databaseURL, schemaPath)
@@ -43,13 +45,26 @@ func main() {
 		log.Println("seeded demo data")
 	}
 
-	application := &app{store: store, allowOrigin: allowOrigin, secure: secure}
+	application := &app{
+		store:       store,
+		allowOrigin: allowOrigin,
+		secure:      secure,
+		assistant:   newAssistant(store, claudeKey, claudeModel),
+		// ten questions an hour per person is plenty to try it out
+		askLimiter: newRateLimiter(10, time.Hour),
+	}
+	if application.assistant == nil {
+		log.Println("no ANTHROPIC_API_KEY: /api/ask will fall back to keyword search")
+	} else {
+		log.Printf("assistant on, using %s", claudeModel)
+	}
 
 	server := &http.Server{
 		Addr:              ":" + port,
 		Handler:           application.routes(),
 		ReadHeaderTimeout: 10 * time.Second,
-		WriteTimeout:      30 * time.Second,
+		// /api/ask waits on Claude, which can take a while on a long question
+		WriteTimeout: 90 * time.Second,
 	}
 
 	log.Printf("collectors' exchange API on http://localhost:%s (allowing %s)", port, allowOrigin)

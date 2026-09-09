@@ -12,7 +12,7 @@ Go 1.23 + PostgreSQL  ·  Next.js 15 + TypeScript + Tailwind
 
 1. **Sign up** with a username, email and (optionally) a phone number. Your contact details stay private.
 2. **List items** — either *on offer* (you have it, you'd trade it) or *wanted* (you're hunting for it).
-3. **Browse** everything on the platform, filtered by text, type, collector, or offer/wanted. Save the ones you like with ♡.
+3. **Browse** everything on the platform, filtered by text, type, collector, or offer/wanted. Save the ones you like with ♡. Or **ask** in plain words - "who has vinyl they'd trade?" - and get an answer plus the collectors worth talking to.
 4. **Offer a swap**: pick one of your items to trade for theirs, add a message.
 5. **They accept** → both of you see each other's email and phone, and take it from there.
 
@@ -47,6 +47,31 @@ Demo accounts share the password `demo-password-123` — handy for trying a trad
 
 The browser only ever calls `/api/...` on its own origin; Next forwards those to the Go server (`API_ORIGIN`, default `http://localhost:8080`). That keeps the session cookie first-party, so there's no CORS to configure and nothing for Safari's third-party-cookie blocking to break.
 
+## The assistant
+
+`/ask` takes a question in plain language and answers from the listings. It is a small agent loop with exactly one tool:
+
+```
+question -> Claude -> search_listings(query, category, shelf, condition, tag)
+                   -> the same SQL the browse page uses
+                   -> rows back to Claude -> two or three sentences
+```
+
+Claude can search up to three times (it usually needs one) and then has to answer. It never touches the database itself and has no tool that writes anything, so the worst a strange question can do is find nothing.
+
+Underneath the answer the page shows what it searched for, the listings as normal cards, and **who to ask** - the collectors with the most matching things on their shelves, ranked by the same filter. That last part is the useful bit: on a barter site the person with nine jazz records is the one who can tell you whether a pressing is worth trading for.
+
+**What it can see.** Only public listing data: title, description, category, condition, offer/wanted, tags, and the owner's username. Emails and phone numbers are not in the payload - contact details are released by an accepted trade and nothing else, and there is a test that fails if they ever appear in what we send. Listing text is written by users, so the prompt says to treat it as data; the real guarantee is that the model has no tool that can act on it.
+
+**Without an API key** - the default - `/api/ask` falls back to searching for the most distinctive words in the question and says so on the page. The same thing happens if the API call fails or times out, so the page never breaks on a bad key.
+
+Questions are capped at 300 characters and 10 per hour per account (per IP when logged out), since every one of them costs money. Roughly two cents a question on Opus; set `ANTHROPIC_MODEL=claude-haiku-4-5` if you'd rather it be a fifth of that.
+
+```bash
+cd backend
+ANTHROPIC_API_KEY=sk-ant-... DATABASE_URL="postgres://localhost:5432/shelf?sslmode=disable" go run .
+```
+
 ### Configuration
 
 | Variable | Default | What it does |
@@ -57,6 +82,8 @@ The browser only ever calls `/api/...` on its own origin; Next forwards those to
 | `SECURE_COOKIES` | `false` | Set `true` when serving over HTTPS |
 | `SEED` | `false` | Insert demo collectors and items |
 | `ALLOW_ORIGIN` | `http://localhost:3000` | Only matters if you call the API directly instead of through the proxy |
+| `ANTHROPIC_API_KEY` | *(unset)* | Turns the assistant on. Without it `/api/ask` does a keyword search |
+| `ANTHROPIC_MODEL` | `claude-opus-5` | Any model id, e.g. `claude-haiku-4-5` for a cheaper one |
 
 Frontend: `API_ORIGIN` — where to forward `/api` (the deployed API URL in production).
 
@@ -68,12 +95,15 @@ cd backend && go test ./...
 
 The suite drives the real HTTP router and pins down the rules that matter: you can't act as another user, you can't see anyone's contact details before a trade is accepted, and an outsider can't see the trade at all.
 
+The assistant is tested against a stub of the Messages API - it replies "search for this", then "here is the answer" - so the loop, the tool arguments, the rows fed back and the collector ranking are all covered without an API key and without spending anything.
+
 ## The API
 
 | Method | Path | Notes |
 |---|---|---|
 | `POST` | `/api/register`, `/api/login`, `/api/logout` | session cookie |
 | `GET` `PATCH` | `/api/me` | who am I / edit contacts + bio |
+| `POST` | `/api/ask` | ask about the catalog in plain words |
 | `GET` | `/api/items` | filters: `q`, `seller`, `category`, `shelf`, `condition`, `tag`, `mine`, `saved`, `others` |
 | `GET` `POST` `PATCH` `DELETE` | `/api/items[/{id}]` | owner-only for writes |
 | `PUT` `DELETE` | `/api/items/{id}/saved` | save / unsave |
@@ -91,12 +121,16 @@ backend/
   handlers_auth.go                  register / login / logout / profile
   handlers_items.go                 catalog, listings, saved items
   handlers_trades.go                proposals and responses
+  assistant.go                      the ask loop: one tool, Claude, the same SQL
+  handlers_ask.go                   /api/ask, plus the keyword fallback
+  ratelimit.go                      how often one person may ask
   db/                               all SQL lives here
   schema.sql                        tables + seed categories
   api_test.go                       end-to-end HTTP tests
+  assistant_test.go                 the loop, against a stubbed Messages API
   seed.go                           demo data, clearly labelled as generated
 frontend/
-  src/app/                          pages: browse, item, new, shelf, saved, trades, profile, auth
+  src/app/                          pages: browse, ask, item, new, shelf, saved, trades, profile, auth
   src/components/                   Nav, Logo, ItemCard, ItemForm
   src/lib/api.ts                    typed API client
   src/lib/auth.tsx                  session context

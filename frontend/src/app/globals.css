@@ -98,3 +98,17 @@ h1, h2, h3, .serif {
 
   .muted { color: var(--muted); }
 }
+
+/* The cold-start notice slides up into place. Only the position is animated:
+   a browser that pauses animations (a background tab, say) would otherwise
+   leave it stuck at opacity 0, which is a strange way to lose a message. */
+.waking-notice {
+  animation: notice-in 0.25s ease-out;
+}
+@keyframes notice-in {
+  from { transform: translateY(10px); }
+  to   { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waking-notice { animation: none; }
+}

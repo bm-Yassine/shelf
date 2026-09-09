@@ -8,6 +8,7 @@ import { Logo } from "./Logo";
 
 const links = [
   { href: "/", label: "Browse" },
+  { href: "/ask", label: "Ask" },
   { href: "/shelf", label: "My shelf" },
   { href: "/saved", label: "Saved" },
   { href: "/trades", label: "Trades" },

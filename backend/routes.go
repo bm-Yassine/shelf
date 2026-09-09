@@ -26,6 +26,9 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("GET /api/categories", a.getCategories)
 	mux.HandleFunc("GET /api/sellers", a.getSellers)
 
+	// the assistant
+	mux.HandleFunc("POST /api/ask", a.postAsk)
+
 	// saved items
 	mux.HandleFunc("GET /api/saved", requireAuth(a.getSaved))
 	mux.HandleFunc("PUT /api/items/{id}/saved", requireAuth(a.putSaved))

@@ -15,6 +15,9 @@ type app struct {
 	store       *db.Store
 	allowOrigin string
 	secure      bool // set cookies as Secure (behind HTTPS in production)
+
+	assistant  *assistant   // nil when there is no ANTHROPIC_API_KEY
+	askLimiter *rateLimiter // questions cost money, so they are capped
 }
 
 const sessionCookie = "session"

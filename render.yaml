@@ -18,3 +18,7 @@ services:
         value: "true"
       - key: SEED
         value: "false" # flip to true for one deploy to load the demo data
+      - key: ANTHROPIC_API_KEY
+        sync: false # set this in the dashboard; without it /api/ask falls back to keyword search
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5

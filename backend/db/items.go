@@ -51,13 +51,10 @@ func placeholders(count, from int) string {
 	return strings.Join(parts, ",")
 }
 
-// Items runs a filtered search. viewerId (0 when logged out) is used to fill
-// in whether each item is saved by the viewer.
-func (s *Store) Items(f ItemFilter, viewerId int64) ([]Item, error) {
-	var (
-		where []string
-		args  []any
-	)
+// conditions turns the filter into SQL fragments plus the arguments they need.
+// Shared by the item search and the collector ranking, so the two can never
+// disagree about what "matching" means.
+func (f ItemFilter) conditions() (where []string, args []any) {
 	next := func() string {
 		return "$" + strconv.Itoa(len(args)+1)
 	}
@@ -98,6 +95,13 @@ func (s *Store) Items(f ItemFilter, viewerId int64) ([]Item, error) {
 		where = append(where, `item.ownerid <> `+next())
 		args = append(args, f.ExcludeOwn)
 	}
+	return where, args
+}
+
+// Items runs a filtered search. viewerId (0 when logged out) is used to fill
+// in whether each item is saved by the viewer.
+func (s *Store) Items(f ItemFilter, viewerId int64) ([]Item, error) {
+	where, args := f.conditions()
 
 	query := itemSelect
 	if len(where) > 0 {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"server/db"
 )
@@ -25,7 +26,13 @@ func newTestServer(t *testing.T) *testServer {
 
 	store := freshTestDatabase(t)
 
-	application := &app{store: store, allowOrigin: "*"}
+	application := &app{
+		store:       store,
+		allowOrigin: "*",
+		// no assistant: the suite must not need an API key. /api/ask falls
+		// back to keyword search, which is what these tests exercise.
+		askLimiter: newRateLimiter(100, time.Hour),
+	}
 	server := httptest.NewServer(application.routes())
 	t.Cleanup(server.Close)
 

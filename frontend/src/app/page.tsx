@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Category, type Item, type ItemQuery } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ItemCard } from "@/components/ItemCard";
+import { WakingNotice } from "@/components/WakingNotice";
 
 export default function BrowsePage() {
   const { me } = useAuth();
@@ -42,6 +43,8 @@ export default function BrowsePage() {
 
   return (
     <div>
+      <WakingNotice loading={loading} />
+
       <section className="mb-8">
         <h1 className="serif text-3xl font-bold">Find your next trade</h1>
         <p className="mt-1 muted">

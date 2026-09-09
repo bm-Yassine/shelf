@@ -54,6 +54,28 @@ export type Trade = {
   contact?: Contact;
 };
 
+export type Collector = {
+  name: string;
+  matches: number;
+  samples: string[];
+};
+
+// What /api/ask answers with. `source` is "claude" when the assistant ran and
+// "keywords" when it fell back to a plain search.
+export type AskResult = {
+  answer: string;
+  items: Item[];
+  collectors: Collector[];
+  interpreted: {
+    query?: string;
+    category?: string;
+    shelf?: "offer" | "wanted";
+    condition?: string;
+    tag?: string;
+  };
+  source: "claude" | "keywords";
+};
+
 export type Me = {
   user: User;
   email: string;
@@ -121,6 +143,10 @@ export const api = {
   logout: () => request<{ status: string }>("/api/logout", { method: "POST" }),
   updateProfile: (body: { email: string; phone: string; bio: string }) =>
     request<Me>("/api/me", { method: "PATCH", body: JSON.stringify(body) }),
+
+  // the assistant
+  ask: (question: string) =>
+    request<AskResult>("/api/ask", { method: "POST", body: JSON.stringify({ question }) }),
 
   // catalog
   items: (query: ItemQuery = {}) => request<Item[]>(`/api/items${toQueryString(query)}`),
